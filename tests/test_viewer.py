@@ -84,3 +84,12 @@ def test_a_script_that_never_calls_finish_still_exits():
     done = subprocess.run([sys.executable, "-c", code], timeout=20, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     assert "http://127.0.0.1:" in done.stdout
+
+
+def test_starting_never_looks_up_the_computers_name(monkeypatch):
+    # That lookup can freeze for many seconds on a Mac.
+    def slow_lookup(*args):
+        raise AssertionError("looked up the computer's name")
+
+    monkeypatch.setattr("socket.getfqdn", slow_lookup)
+    watch("x", port=0, open_browser=False).close()

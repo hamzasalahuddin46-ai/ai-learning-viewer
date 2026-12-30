@@ -9,6 +9,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 
 from .explain import explain
 from .history import History
@@ -22,6 +23,12 @@ class _Server(ThreadingHTTPServer):
     daemon_threads = True
     # On Windows this setting would let two programs share one port.
     allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        # The usual version also looks up this computer's network name, which we
+        # don't need and which can freeze for many seconds on a Mac.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def _make_handler(viewer):
