@@ -1,19 +1,29 @@
 # AI learning viewer
 
-Created by [Hamza Salahuddin](https://github.com/hamzasalahuddin46-ai)
+**Watch your AI model learn, live, in plain words.** Add two lines to your training code. Everything stays on your computer.
 
-Watch your AI model learn, live, in plain words. Everything stays on your computer.
+[![Tests](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/actions/workflows/test.yml/badge.svg)](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/actions/workflows/test.yml)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ![A model learning to read handwritten numbers: mistakes outlined in red disappear as the loss graph falls](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/demo.gif)
 
-```python
-from learning_viewer import watch
+**[Install](#install)** · **[Try the demo](#try-the-demo)** · **[Use it in your code](#use-it-with-your-own-training-code)**
 
-viewer = watch("My first run")    # opens a live page in your browser
-viewer.log(loss=loss)             # call this after each training step
-```
+## Why use it
 
-Install it with one line. It needs Python 3.9 or newer, and nothing else:
+- **See its answers, not just numbers.** Which examples it gets right, and which it gets wrong.
+- **Go back in time.** Drag a slider to watch wrong answers turn into right ones.
+- **Plain words.** "At first it said 1. It has been right since step 200."
+- **It tells you what's going on.** "It mixes up 4 and 9." "It may be memorizing instead of learning."
+- **An advanced view when you want it.** Extra metrics, your settings, and earlier runs side by side.
+- **Share a run as one file.** Anyone can open it and press play, without installing anything.
+
+> **Next up:** support for fine-tuning chatbots.
+
+## Install
+
+It needs Python 3.9 or newer, and nothing else.
 
 **Mac and Linux**
 
@@ -27,14 +37,14 @@ python3 -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewe
 python -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/archive/refs/heads/main.zip
 ```
 
-- **See its answers, not just numbers.** Which examples it gets right, and which it gets wrong.
-- **Go back in time.** Drag a slider to watch wrong answers turn into right ones.
-- **Plain words.** "At first it said 1. It has been right since step 200."
-- **It tells you what's going on.** "It mixes up 4 and 9." "It may be memorizing instead of learning."
-- **An advanced view when you want it.** Extra metrics, your settings, and earlier runs side by side.
-- **Share a run as one file.** Anyone can open it and press play, without installing anything.
+## Quick start
 
-> **Next up:** support for fine-tuning chatbots.
+```python
+from learning_viewer import watch
+
+viewer = watch("My first run")    # opens a live page in your browser
+viewer.log(loss=loss)             # call this after each training step
+```
 
 ## Try the demo
 
@@ -65,7 +75,7 @@ at the end of the start command, and see which run did better on the quiz.
 
 ## Use it with your own training code
 
-[Install it](#ai-learning-viewer) with the one line above. Then add two lines:
+[Install it](#install), then add two lines:
 
 ```python
 from learning_viewer import watch
@@ -124,7 +134,13 @@ settings, so check you're happy to share those. Your other runs are never includ
 The viewer itself needs nothing but Python, and works with any training toolkit.
 To keep the page working after training ends, finish with `viewer.wait()`.
 
-## What's in here
+## Feedback
+
+Found a bug or want a feature? [Open an issue](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues).
+If this helped you, a star helps other people find it.
+
+<details>
+<summary><b>What's in each file</b></summary>
 
 | Path | What it does |
 |---|---|
@@ -141,6 +157,10 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 | `examples/handwritten_numbers.py` | The demo |
 | `tests/` | Automatic checks: `pip install -e ".[test]"`, then `python -m pytest` |
 
+</details>
+
 ## License
 
 [MIT](LICENSE): free to use, change and share.
+
+Created by [Hamza Salahuddin](https://github.com/hamzasalahuddin46-ai)
