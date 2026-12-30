@@ -14,8 +14,10 @@ def _spread(values, average):
 
 
 def _number(value):
-    if value != 0 and abs(value) < 0.01:
-        return "{:.1e}".format(value)
+    if 0 < abs(value) < 0.0001:
+        return "almost 0"
+    if 0 < abs(value) < 0.01:
+        return "{:.4f}".format(value).rstrip("0")
     return "{:.2f}".format(value)
 
 
@@ -39,6 +41,17 @@ def _trend(losses):
     return "improving" if change < 0 else "worse"
 
 
+def _never_moved(losses):
+    """True if the latest losses look just like the very first ones."""
+    size = len(losses) // 10
+    if size < 5:
+        return False
+    first, recent = losses[:size], losses[-size:]
+    began, now = _average(first), _average(recent)
+    wobble = math.sqrt((_spread(first, began) + _spread(recent, now)) / size)
+    return began - now <= max(2 * wobble, 0.01 * abs(began))
+
+
 def _overall(losses):
     """The loss at the very start and the very end."""
     start = _average(losses[: max(1, len(losses) // 50)])
@@ -46,10 +59,11 @@ def _overall(losses):
     return start, end
 
 
-def explain(history, state, has_quiz=False):
+def explain(history, state, has_quiz=False, memorizing=None):
     """Returns a mood, a short title and a sentence for the page.
 
     `state` is "training", "finished" or "ended" (stopped without finishing).
+    `memorizing` is the step where the quiz was best, if it has got worse since.
     """
     losses = [loss for _, loss in history.points]
 
@@ -95,7 +109,12 @@ def explain(history, state, has_quiz=False):
 
     if state == "finished":
         start, end = _overall(losses)
-        if end < start:
+        if memorizing is not None and end < start:
+            text = (
+                "The loss went from {} to {} on the practice examples, but the quiz was best "
+                "around step {:,}.".format(_number(start), _number(end), memorizing)
+            )
+        elif end < start:
             text = "The loss went from {} to {}. Lower means the guesses got better.".format(
                 _number(start), _number(end)
             )
@@ -110,6 +129,16 @@ def explain(history, state, has_quiz=False):
             "text": "It is too early to tell how the model is doing.",
         }
 
+    if memorizing is not None:
+        return {
+            "mood": "memorizing",
+            "title": "It may be memorizing",
+            "text": "It keeps getting better at its practice examples, but its quiz mistakes are getting worse.",
+        }
+
+    trend = _trend(losses)
+    if trend == "level" and _never_moved(losses):
+        trend = "stuck"
     return {
         "improving": {
             "mood": "improving",
@@ -119,8 +148,14 @@ def explain(history, state, has_quiz=False):
         "level": {
             "mood": "level",
             "title": "Holding steady",
-            "text": "The loss has stopped moving much. Near the end of training that is normal. "
-            "Near the start, the model may be stuck.",
+            "text": "The loss has stopped moving much. That is normal once a model has learned "
+            "most of what it can.",
+        },
+        "stuck": {
+            "mood": "stuck",
+            "title": "Not learning yet",
+            "text": "The loss has barely moved since the start. If this goes on, try a different "
+            "learning rate, or check that the examples match their answers.",
         },
         "worse": {
             "mood": "worse",
@@ -128,4 +163,4 @@ def explain(history, state, has_quiz=False):
             "text": "The loss is going up. Short bumps are normal. If it keeps climbing, "
             "try a smaller learning rate.",
         },
-    }[_trend(losses)]
+    }[trend]

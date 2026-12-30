@@ -2,6 +2,7 @@
 
 import math
 
+from .history import read_loss
 from .picture import to_png
 
 SHOWN = 100  # examples on the page; bigger quizzes are still scored in full
@@ -50,12 +51,16 @@ class Quiz:
         self.examples = []  # what the page shows: picture or words, and the answer
         self.rounds = []  # each quiz: step, how many right, and the guesses
         self.total = 0
-        self._answers = None
+        self.answers = None  # every example, not only the ones shown
+        self.latest = None  # the newest guesses, for every example
         self.taken = 0
         self._keep_every = 1
         self._memory = []  # for each example, what its story needs
 
-    def add(self, step, guesses, answers, inputs=None, names=None):
+    def add(self, step, guesses, answers, inputs=None, names=None, loss=None):
+        loss = None if loss is None else read_loss(loss)
+        if loss is not None and not math.isfinite(loss):
+            loss = None
         answers = [_label(a, names) for a in _to_list(answers)]
         guesses = [_choice(g, names) for g in _to_list(guesses)]
         if not answers:
@@ -66,14 +71,15 @@ class Quiz:
                     len(guesses), len(answers)
                 )
             )
-        if self._answers is None:
+        if self.answers is None:
             self._begin(answers, inputs)
-        elif answers != self._answers:
+        elif answers != self.answers:
             raise ValueError(
                 "every quiz must use the same examples in the same order, so the page can "
                 "show how each answer changes. Pick them once, before training starts."
             )
 
+        self.latest = guesses
         for memory, guess, answer in zip(self._memory, guesses, answers):
             self._remember(memory, step, guess, guess == answer)
 
@@ -83,6 +89,7 @@ class Quiz:
         self.rounds.append(
             {
                 "step": step,
+                "loss": loss,
                 "right": sum(g == a for g, a in zip(guesses, answers)),
                 "guesses": guesses[:SHOWN],
             }
@@ -100,7 +107,7 @@ class Quiz:
             for answer, picture, value in zip(answers, to_png(inputs), inputs)
         ]
         self._memory = [{} for _ in range(shown)]
-        self._answers = answers
+        self.answers = answers
         self.total = len(answers)
 
     @staticmethod

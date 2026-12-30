@@ -10,7 +10,9 @@ Watch your AI model learn, live, in plain words. Everything stays on your comput
 - **Go back in time.** Drag a slider to watch wrong answers turn into right ones.
 - **Plain words.** "At first it said 1. It has been right since step 200."
 
-> **Early days.** Next up: fuller explanations, then an advanced view for comparing runs.
+- **It tells you what's going on.** "It mixes up 4 and 9." "It may be memorizing instead of learning."
+
+> **Early days.** Next up: an advanced view with detailed metrics and comparisons between runs.
 
 ## Try the demo
 
@@ -26,6 +28,11 @@ Download this project (green **Code** button, then **Download ZIP**) and unzip i
 
 The first start downloads PyTorch, a popular AI toolkit, so it can take a few minutes.
 A web page then opens by itself. When you are done, press `Ctrl+C` in the window you started it from.
+
+### See what going wrong looks like
+
+Add `--memorize` to the end of the start command. The model then practises on only 300 pictures,
+learns them by heart, and gets worse at new ones. The viewer notices and tells you.
 
 ## Use it with your own training code
 
@@ -51,11 +58,13 @@ Pick some examples once, before training. Then quiz the model on them every so o
 if step % 50 == 0:
     with torch.no_grad():
         guesses = model(quiz_pictures)
-    viewer.quiz(guesses=guesses, answers=quiz_answers, inputs=quiz_pictures)
+    viewer.quiz(guesses=guesses, answers=quiz_answers, inputs=quiz_pictures,
+                loss=loss_function(guesses, quiz_answers))
 ```
 
 - Always use the **same examples in the same order**. That is how the page can show an answer changing.
 - Use examples the model does not train on, or the score will look better than it is.
+- `loss` is optional, but the viewer needs it to spot memorizing early.
 - If your model has dropout or batch norm, call `model.eval()` before the quiz and `model.train()` after.
 - `inputs` can be pictures or text. Add `names=["cat", "dog"]` to show words instead of numbers.
 - The page shows the first 100 examples. Bigger quizzes are still scored in full.
@@ -68,6 +77,7 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 | Path | What it does |
 |---|---|
 | `learning_viewer/history.py` | Remembers the loss at each step |
+| `learning_viewer/insights.py` | Spots patterns, such as mix-ups and memorizing |
 | `learning_viewer/quiz.py` | Remembers how each answer changes |
 | `learning_viewer/picture.py` | Turns training pictures into ones a web page can show |
 | `learning_viewer/explain.py` | Turns the numbers into plain words |

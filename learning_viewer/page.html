@@ -37,7 +37,7 @@
     font-size: 20px; line-height: 1; letter-spacing: 0; color: #fff; background: #6b6b6b;
   }
   .improving .icon, .finished .icon { background: #008a17; }
-  .worse .icon { background: var(--warning); color: #191919; }
+  .worse .icon, .memorizing .icon, .stuck .icon { background: var(--warning); color: #191919; }
   .broken .icon { background: var(--critical); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
   .card h3 { margin: 0; font-size: 18px; }
@@ -100,6 +100,16 @@
   .ok { color: #008a17; } .bad { color: var(--critical); }
   @media (prefers-color-scheme: dark) { .ok { color: #0aac23; } .bad { color: #eb6263; } }
   .note { margin: 12px 0 0; color: var(--soft); font-size: 14px; }
+  #insights { margin-top: 24px; }
+  #insights ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 16px; }
+  #insights li { display: grid; grid-template-columns: 24px 1fr; gap: 0 12px; }
+  #insights b { font-weight: 600; overflow-wrap: anywhere; }
+  #insights p { grid-column: 2; margin: 0; color: var(--soft); font-size: 15px; }
+  .mark {
+    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 14px; line-height: 1; background: var(--page); color: var(--ink);
+  }
+  .mark.memorizing { background: var(--warning); color: #191919; }
   .help { margin-top: 24px; color: var(--soft); max-width: 65ch; }
   .help strong { color: var(--ink); }
 </style>
@@ -161,6 +171,11 @@
     </details>
   </section>
 
+  <section class="card" id="insights" hidden>
+    <h3>What's going on</h3>
+    <ul id="findings"></ul>
+  </section>
+
   <p class="help"><strong>What is loss?</strong> It is a score for how wrong the model is.
   The model guesses, checks the answer, gets its loss, and adjusts itself a little.
   One round of that is a <strong>step</strong>. Small wobbles are normal, so watch the overall direction.</p>
@@ -170,7 +185,8 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const ICONS = { waiting: "…", starting: "…", improving: "↓", level: "→", worse: "↑", broken: "!", finished: "✓", ended: "■" };
+const ICONS = { waiting: "…", starting: "…", improving: "↓", level: "→", worse: "↑", broken: "!", finished: "✓", ended: "■", memorizing: "!", stuck: "→" };
+const MARKS = { memorizing: "!", progress: "↗", mixup: "⇄", hardest: "?" };
 const SVG = "http://www.w3.org/2000/svg";
 const MAX_DRAWN = 120;
 let shown = [];      // the averaged points on screen
@@ -281,9 +297,27 @@ function show(data) {
   $("progress").textContent = data.steps.toLocaleString("en") + (data.steps === 1 ? " step · " : " steps · ") + time;
   say(data.explanation.mood, data.explanation.title, data.explanation.text);
   shown = smooth(data.points);
+  showInsights(data.insights);
   if (data.quiz) showQuiz(data.quiz);
   draw();
   fillTable();
+}
+
+function showInsights(list) {
+  $("insights").hidden = !list.length;
+  $("findings").replaceChildren(...list.map(finding => {
+    const item = document.createElement("li");
+    const mark = document.createElement("span");
+    mark.className = "mark " + finding.kind;
+    mark.textContent = finding.title.startsWith("It knows less") ? "↘" : MARKS[finding.kind];
+    mark.setAttribute("aria-hidden", "true");
+    const title = document.createElement("b");
+    title.textContent = finding.title;
+    const text = document.createElement("p");
+    text.textContent = finding.text;
+    item.append(mark, title, text);
+    return item;
+  }));
 }
 
 // ---- The quiz ----

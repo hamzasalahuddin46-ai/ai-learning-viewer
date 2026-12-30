@@ -3,6 +3,18 @@
 import math
 
 
+def read_loss(loss):
+    """Turns a loss into a plain number, whichever toolkit it came from."""
+    if hasattr(loss, "detach"):
+        loss = loss.detach()  # PyTorch warns if we read a value it is still tracking
+    try:
+        return float(loss)
+    except (TypeError, ValueError, RuntimeError):
+        raise TypeError(
+            "loss should be a single number, but got {}".format(type(loss).__name__)
+        ) from None
+
+
 class History:
     """Keeps at most `max_points` points, however long training runs.
 
@@ -21,15 +33,7 @@ class History:
         self._count = 0
 
     def add(self, loss):
-        if hasattr(loss, "detach"):
-            loss = loss.detach()  # PyTorch warns if we read a value it is still tracking
-        try:
-            loss = float(loss)
-        except (TypeError, ValueError, RuntimeError):
-            raise TypeError(
-                "loss should be a single number, but got {}".format(type(loss).__name__)
-            ) from None
-
+        loss = read_loss(loss)
         self.steps += 1
         if not math.isfinite(loss):
             if self.broken_at is None:

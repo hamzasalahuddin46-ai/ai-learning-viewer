@@ -124,3 +124,8 @@ def test_quizzes_without_loss_are_still_numbered(viewer):
     for guess in (1, 1, 7):
         viewer.quiz(guesses=[guess], answers=[7])
     assert [r["step"] for r in data(viewer)["quiz"]["rounds"]] == [0, 1, 2]
+
+
+def test_insights_reach_the_page(viewer):
+    viewer.quiz(guesses=[9, 9, 1, 1], answers=[4, 4, 1, 1], loss=0.5)
+    assert "It mixes up 4 and 9" in [i["title"] for i in data(viewer)["insights"]]

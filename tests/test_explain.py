@@ -35,8 +35,12 @@ def test_rising_loss_is_worse():
     assert mood(falling() + [0.5 + i / 200 for i in range(200)]) == "worse"
 
 
-def test_never_moving_is_level():
-    assert mood([1.0] * 100) == "level"
+def test_never_moving_is_stuck():
+    assert mood([1.0] * 100) == "stuck"
+
+
+def test_too_early_to_call_it_stuck():
+    assert mood([1.0] * 20) == "level"
 
 
 def test_negative_losses_work_too():
@@ -73,4 +77,12 @@ def test_random_wobble_is_not_mistaken_for_progress():
 
     rng = random.Random(1)
     moods = [mood([1.0 + rng.uniform(-0.2, 0.2) for _ in range(300)]) for _ in range(40)]
-    assert moods.count("level") >= 34
+    assert moods.count("stuck") + moods.count("level") >= 34
+
+
+def test_tiny_losses_are_written_plainly():
+    for last, words in [(0.0006, "to 0.0006."), (0.00000001, "to almost 0.")]:
+        h = History()
+        for loss in [2.0] * 50 + [last] * 50:
+            h.add(loss)
+        assert words in explain(h, "finished")["text"]

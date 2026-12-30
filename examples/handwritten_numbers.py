@@ -1,5 +1,6 @@
 """Demo: a small AI model learns to read handwritten numbers while you watch.
 
+Add --memorize to let it practise on only 300 pictures, and see what goes wrong.
 Add --quick for a very short run that opens no browser (used for testing).
 """
 
@@ -22,6 +23,7 @@ from torch import nn
 from learning_viewer import watch
 
 QUICK = "--quick" in sys.argv
+MEMORIZE = "--memorize" in sys.argv
 ROUNDS = 3  # how many times the model sees all 60,000 pictures
 BATCH = 64  # how many pictures it looks at in each step
 QUIZ_EVERY = 50  # steps between quizzes
@@ -77,6 +79,10 @@ def main():
     print("Getting the pictures ready...", flush=True)
     pictures, answers = load("train")
     test_pictures, test_answers = load("t10k")
+    rounds = 1 if QUICK else ROUNDS
+    if MEMORIZE:
+        pictures, answers = pictures[:300], answers[:300]
+        rounds = 600  # far fewer pictures, so it sees each one far more often
 
     # The model. The first half looks for shapes, the second half picks a number.
     model = nn.Sequential(
@@ -98,12 +104,18 @@ def main():
     def take_quiz():
         with torch.no_grad():  # just answering, not learning
             guesses = model(quiz_pictures)
-        viewer.quiz(guesses=guesses, answers=quiz_answers, inputs=quiz_pictures)  # <- viewer line 3
+        # <- viewer line 3
+        viewer.quiz(
+            guesses=guesses,
+            answers=quiz_answers,
+            inputs=quiz_pictures,
+            loss=how_wrong(guesses, quiz_answers),
+        )
 
     take_quiz()  # before any training, it can only guess
 
     step = 0
-    for _ in range(1 if QUICK else ROUNDS):
+    for _ in range(rounds):
         for batch in torch.randperm(len(pictures)).split(BATCH):
             guesses = model(pictures[batch])
             loss = how_wrong(guesses, answers[batch])

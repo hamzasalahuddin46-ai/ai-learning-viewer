@@ -13,6 +13,7 @@ from socketserver import TCPServer
 
 from .explain import explain
 from .history import History
+from .insights import find_insights, memorizing_since
 from .quiz import Quiz
 
 PAGE = Path(__file__).with_name("page.html")
@@ -114,7 +115,7 @@ class Viewer:
         with self._lock:
             self._history.add(loss)
 
-    def quiz(self, guesses, answers, inputs=None, names=None):
+    def quiz(self, guesses, answers, inputs=None, names=None, loss=None):
         """Shows how the model answers the same examples as it learns.
 
         Call this every so often, with the same examples in the same order.
@@ -123,11 +124,12 @@ class Viewer:
         answers: the correct answers
         inputs:  the examples themselves, as pictures or text
         names:   words to show instead of numbers, such as ["cat", "dog"]
+        loss:    the loss on these examples; helps spot memorizing sooner
         """
         with self._lock:
             # Without any losses to count, number the quizzes instead.
             step = self._history.steps or self._quiz.taken
-            self._quiz.add(step, guesses, answers, inputs, names)
+            self._quiz.add(step, guesses, answers, inputs, names, loss)
 
     def finish(self):
         """Tells the page that training is complete."""
@@ -167,6 +169,8 @@ class Viewer:
 
     def _snapshot(self):
         with self._lock:
+            memorizing = memorizing_since(self._history, self._quiz)
+            has_quiz = bool(self._quiz.rounds)
             return {
                 "name": self.name,
                 "state": self._state,
@@ -174,7 +178,8 @@ class Viewer:
                 "latest": self._history.latest,
                 "seconds": (self._stopped or time.time()) - self._started,
                 "points": list(self._history.points),
-                "explanation": explain(self._history, self._state, bool(self._quiz.rounds)),
+                "explanation": explain(self._history, self._state, has_quiz, memorizing),
+                "insights": find_insights(self._history, self._quiz),
                 "quiz": self._quiz_snapshot(),
             }
 
