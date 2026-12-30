@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-label="AI learning viewer: watch your AI model learn, live, in plain words">
+<rect width="1200" height="340" rx="24" fill="#0f172a"/>
+<g font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="64" y="138" font-size="58" font-weight="800" fill="#f8fafc">AI learning viewer</text>
+<text x="64" y="194" font-size="28" fill="#cbd5e1">Watch your AI model learn,</text>
+<text x="64" y="232" font-size="28" fill="#cbd5e1">live, in plain words.</text>
+</g>
+<g stroke="#334155" stroke-width="2"><path d="M720 90H1136M720 170H1136M720 250H1136"/></g>
+<path d="M720 70 C760 82 775 150 815 172 S865 190 895 214 S950 222 990 240 S1070 250 1136 260" fill="none" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/>
+<circle cx="1136" cy="260" r="11" fill="#22c55e"/>
+</svg>

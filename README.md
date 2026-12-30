@@ -1,22 +1,28 @@
-# AI learning viewer
+<div align="center">
 
-**Watch your AI model learn, live, in plain words.** Add two lines to your training code. Everything stays on your computer.
+<img src="docs/banner.svg" alt="AI learning viewer: watch your AI model learn, live, in plain words" width="100%">
+
+**Add two lines to your training code. Everything stays on your computer.**
 
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-![A model learning to read handwritten numbers: mistakes outlined in red disappear as the loss graph falls](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/demo.gif)
+[Install](#install) · [Try the demo](#try-the-demo) · [Use it in your code](#use-it-with-your-own-training-code) · [Report a bug](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues)
 
-**[Install](#install)** · **[Try the demo](#try-the-demo)** · **[Use it in your code](#use-it-with-your-own-training-code)**
+<img src="https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/demo.gif" alt="A model learning to read handwritten numbers: mistakes outlined in red disappear as the loss graph falls" width="820">
+
+</div>
 
 ## Why use it
 
-- **See its answers, not just numbers.** Which examples it gets right, and which it gets wrong.
-- **Go back in time.** Drag a slider to watch wrong answers turn into right ones.
-- **Plain words.** "At first it said 1. It has been right since step 200."
-- **It tells you what's going on.** "It mixes up 4 and 9." "It may be memorizing instead of learning."
-- **An advanced view when you want it.** Extra metrics, your settings, and earlier runs side by side.
-- **Share a run as one file.** Anyone can open it and press play, without installing anything.
+| | What you get |
+|---|---|
+| 👀 **See its answers** | Which examples it gets right and wrong, not just numbers |
+| ⏪ **Go back in time** | Drag a slider to watch wrong answers turn into right ones |
+| 💬 **Plain words** | "At first it said 1. It has been right since step 200." |
+| 🚨 **Warnings** | "It mixes up 4 and 9." "It may be memorizing instead of learning." |
+| 📊 **Advanced view** | Extra metrics, your settings, and earlier runs side by side |
+| 📤 **Share a run** | One file anyone can open and play, with nothing to install |
 
 > **Next up:** support for fine-tuning chatbots.
 
