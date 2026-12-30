@@ -42,3 +42,11 @@ jobs:
           key: chatbot-${{ matrix.os }}-1
       - name: Run the start file for the chatbot
         run: ${{ matrix.start }} --chatbot
+      - name: Test the Hugging Face setup with the real toolkit
+        shell: bash
+        run: |
+          python=.venv/bin/python
+          if [ -f .venv/Scripts/python.exe ]; then python=.venv/Scripts/python.exe; fi
+          "$python" -m pip install --quiet pytest accelerate
+          "$python" -c "import torch, transformers, accelerate"  # without these, the tests would be skipped
+          "$python" -m pytest tests/test_trainer.py

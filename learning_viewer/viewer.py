@@ -121,31 +121,46 @@ class Viewer:
 
     def __init__(self, name, port, open_browser, settings, save):
         self.name = str(name)
-        self._id = new_id()
         self._settings = {str(k): _plain_setting(v) for k, v in (settings or {}).items()}
-        self._metrics = {}
         self._store = RunStore(FOLDER) if save else None
         self._closing = threading.Event()
-        self._history = History()
-        self._quiz = Quiz()
-        self._chat = Chat()
-        self._state = "training"
         self._lock = threading.Lock()
         self._final_result_seen = threading.Event()
-        self._started = time.time()
-        self._stopped = None
         self._expect_page = open_browser
+        self._begin()
 
         self._server = _start_server(_make_handler(self), port)
         self.url = "http://{}:{}/".format(HOST, self._server.server_address[1])
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
-        if self._store:
-            threading.Thread(target=self._save_now_and_then, daemon=True).start()
+        self._start_saving()
         atexit.register(self._program_is_closing)
 
         print("Watch your model learn: {}".format(self.url), flush=True)
         if open_browser:
             _open_browser(self.url)
+
+    def _begin(self):
+        """Sets everything to the start of a new run."""
+        self._id = new_id()
+        self._history = History()
+        self._metrics = {}
+        self._quiz = Quiz()
+        self._chat = Chat()
+        self._state = "training"
+        self._started = time.time()
+        self._stopped = None
+
+    def _start_saving(self):
+        if self._store:
+            threading.Thread(target=self._save_now_and_then, args=(self._id,), daemon=True).start()
+
+    def _restart(self):
+        """Begins a new run on the same page. The last one stays saved."""
+        self._stop("ended")
+        with self._lock:
+            self._begin()
+            self._final_result_seen.clear()
+        self._start_saving()
 
     def log(self, loss, **metrics):
         """Sends one result to the page. Call this after each training step.
@@ -156,6 +171,11 @@ class Viewer:
         metrics = {name: read_number(value, name) for name, value in metrics.items()}
         with self._lock:
             self._history.add(loss)
+        self._note(metrics)
+
+    def _note(self, metrics):
+        """Adds extra numbers at the current step, for the advanced view."""
+        with self._lock:
             for name, value in metrics.items():
                 if name not in self._metrics:
                     self._metrics[name] = History(max_points=400)
@@ -230,8 +250,8 @@ class Viewer:
             self._stopped = time.time()
         self._save()
 
-    def _save_now_and_then(self):
-        while not self._closing.wait(SAVE_EVERY) and self._state == "training":
+    def _save_now_and_then(self, run):
+        while not self._closing.wait(SAVE_EVERY) and self._state == "training" and self._id == run:
             self._save()
 
     def _save(self):

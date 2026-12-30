@@ -94,6 +94,33 @@ for batch in data:
 viewer.finish()                     # optional: says "Training finished"
 ```
 
+### Using Hugging Face?
+
+If you train with its `Trainer`, or TRL's `SFTTrainer`, one line does it all. Put it before `trainer.train()`:
+
+```python
+from learning_viewer import watch_trainer
+
+watch_trainer(trainer)
+```
+
+To see your chatbot's answers change too, give it some questions:
+
+```python
+watch_trainer(trainer, questions=["What is the moon?", "What is a cat?"])
+```
+
+<details>
+<summary><b>More about the Hugging Face line</b></summary>
+
+- It asks your questions before training, about 10 times along the way, and at the end.
+  Use `ask_every=100` to choose how many steps apart.
+- Answering takes time, so ask fewer questions if training slows down. It doesn't change what your model learns.
+- Add `check=` to use your own rule for a good answer, as in "Training a chatbot?" below.
+- When you train on several devices, the page shows everything except the questions.
+
+</details>
+
 <details>
 <summary><b>Show its answers too</b></summary>
 
@@ -187,6 +214,7 @@ If this helped you, a star helps other people find it.
 | `learning_viewer/picture.py` | Turns training pictures into ones a web page can show |
 | `learning_viewer/explain.py` | Turns the numbers into plain words |
 | `learning_viewer/runs.py`, `summary.py` | Save each run so you can compare them |
+| `learning_viewer/trainer.py` | The one-line setup for Hugging Face |
 | `learning_viewer/chat.py` | Remembers how a chatbot's answers change |
 | `learning_viewer/replay.py` | Packs a run into one file for sharing |
 | `learning_viewer/viewer.py` | Sends the results to the web page |
