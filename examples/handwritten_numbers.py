@@ -1,9 +1,11 @@
 """Demo: a small AI model learns to read handwritten numbers while you watch.
 
+Add --learning-rate 0.1 to change how big its learning steps are, then compare runs.
 Add --memorize to let it practise on only 300 pictures, and see what goes wrong.
 Add --quick for a very short run that opens no browser (used for testing).
 """
 
+import argparse
 import gzip
 import hashlib
 import ssl
@@ -22,8 +24,13 @@ from torch import nn
 
 from learning_viewer import watch
 
-QUICK = "--quick" in sys.argv
-MEMORIZE = "--memorize" in sys.argv
+options = argparse.ArgumentParser(description="Watch a model learn handwritten numbers.")
+options.add_argument("--learning-rate", type=float, default=0.02, help="how big its learning steps are")
+options.add_argument("--memorize", action="store_true", help="practise on only 300 pictures")
+options.add_argument("--quick", action="store_true", help="a very short run, for testing")
+options = options.parse_args()
+
+QUICK = options.quick
 ROUNDS = 3  # how many times the model sees all 60,000 pictures
 BATCH = 64  # how many pictures it looks at in each step
 QUIZ_EVERY = 50  # steps between quizzes
@@ -80,7 +87,7 @@ def main():
     pictures, answers = load("train")
     test_pictures, test_answers = load("t10k")
     rounds = 1 if QUICK else ROUNDS
-    if MEMORIZE:
+    if options.memorize:
         pictures, answers = pictures[:300], answers[:300]
         rounds = 600  # far fewer pictures, so it sees each one far more often
 
@@ -93,9 +100,15 @@ def main():
         nn.Linear(64, 10),
     )
     how_wrong = nn.CrossEntropyLoss()
-    optimizer = torch.optim.SGD(model.parameters(), lr=0.02, momentum=0.5)
+    optimizer = torch.optim.SGD(model.parameters(), lr=options.learning_rate, momentum=0.5)
 
-    viewer = watch("Handwritten numbers", open_browser=not QUICK)  # <- viewer line 1
+    settings = {
+        "learning rate": options.learning_rate,
+        "pictures": len(pictures),
+        "pictures per step": BATCH,
+    }
+    # <- viewer line 1
+    viewer = watch("Handwritten numbers", settings=settings, open_browser=not QUICK)
 
     # The same 100 pictures every time, spread evenly across the 10,000 exam
     # pictures so the score is fair. The model never trains on these.
@@ -123,7 +136,8 @@ def main():
             loss.backward()
             optimizer.step()
 
-            viewer.log(loss=loss)  # <- viewer line 2
+            correct = (guesses.argmax(1) == answers[batch]).float().mean()
+            viewer.log(loss=loss, practice_score=correct)  # <- viewer line 2
             time.sleep(PAUSE)
 
             step += 1

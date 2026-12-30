@@ -52,7 +52,7 @@ def _never_moved(losses):
     return began - now <= max(2 * wobble, 0.01 * abs(began))
 
 
-def _overall(losses):
+def start_and_end(losses):
     """The loss at the very start and the very end."""
     start = _average(losses[: max(1, len(losses) // 50)])
     end = _average(losses[-max(1, len(losses) // 10) :])
@@ -108,7 +108,7 @@ def explain(history, state, has_quiz=False, memorizing=None):
         }
 
     if state == "finished":
-        start, end = _overall(losses)
+        start, end = start_and_end(losses)
         if memorizing is not None and end < start:
             text = (
                 "The loss went from {} to {} on the practice examples, but the quiz was best "

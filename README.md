@@ -12,7 +12,9 @@ Watch your AI model learn, live, in plain words. Everything stays on your comput
 
 - **It tells you what's going on.** "It mixes up 4 and 9." "It may be memorizing instead of learning."
 
-> **Early days.** Next up: an advanced view with detailed metrics and comparisons between runs.
+- **An advanced view when you want it.** Extra metrics, your settings, and earlier runs side by side.
+
+> **Early days.** Next up: easy install, then support for fine-tuning chatbots.
 
 ## Try the demo
 
@@ -33,6 +35,13 @@ A web page then opens by itself. When you are done, press `Ctrl+C` in the window
 
 Add `--memorize` to the end of the start command. The model then practises on only 300 pictures,
 learns them by heart, and gets worse at new ones. The viewer notices and tells you.
+
+### Compare two runs
+
+Press **Advanced** at the top of the page. Then run the demo again with `--learning-rate 0.1`
+at the end of the start command, and see which run did better on the quiz.
+
+![The advanced view: three training runs on one graph, with a table of their scores and settings](docs/advanced.png)
 
 ## Use it with your own training code
 
@@ -69,6 +78,18 @@ if step % 50 == 0:
 - `inputs` can be pictures or text. Add `names=["cat", "dog"]` to show words instead of numbers.
 - The page shows the first 100 examples. Bigger quizzes are still scored in full.
 
+### Fill in the advanced view
+
+```python
+viewer = watch("My first run", settings={"learning rate": 0.02, "batch size": 64})
+
+viewer.log(loss=loss, accuracy=accuracy)    # add any other numbers by name
+```
+
+Each run leaves a small summary in a `learning_runs` folder where you started it, so your next run
+can be compared with it. The summary holds the settings, so don't put passwords in there.
+Delete the folder whenever you like, or use `watch(..., save=False)` to save nothing.
+
 The viewer itself needs nothing but Python, and works with any training toolkit.
 To keep the page working after training ends, finish with `viewer.wait()`.
 
@@ -81,8 +102,10 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 | `learning_viewer/quiz.py` | Remembers how each answer changes |
 | `learning_viewer/picture.py` | Turns training pictures into ones a web page can show |
 | `learning_viewer/explain.py` | Turns the numbers into plain words |
+| `learning_viewer/runs.py`, `summary.py` | Save each run so you can compare them |
 | `learning_viewer/viewer.py` | Sends the results to the web page |
-| `learning_viewer/page.html` | The web page you see |
+| `learning_viewer/page.html`, `.css`, `.js` | The web page you see |
+| `learning_viewer/chart.js`, `advanced.js` | The graphs and the advanced view |
 | `examples/handwritten_numbers.py` | The demo |
 | `tests/` | Automatic checks: `pip install -e ".[test]"`, then `python -m pytest` |
 

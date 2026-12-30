@@ -2,7 +2,7 @@
 
 import math
 
-from .history import read_loss
+from .history import read_number
 from .picture import to_png
 
 SHOWN = 100  # examples on the page; bigger quizzes are still scored in full
@@ -54,11 +54,12 @@ class Quiz:
         self.answers = None  # every example, not only the ones shown
         self.latest = None  # the newest guesses, for every example
         self.taken = 0
+        self.best = None  # the step and score of the best quiz
         self._keep_every = 1
         self._memory = []  # for each example, what its story needs
 
     def add(self, step, guesses, answers, inputs=None, names=None, loss=None):
-        loss = None if loss is None else read_loss(loss)
+        loss = None if loss is None else read_number(loss, "loss")
         if loss is not None and not math.isfinite(loss):
             loss = None
         answers = [_label(a, names) for a in _to_list(answers)]
@@ -94,6 +95,9 @@ class Quiz:
                 "guesses": guesses[:SHOWN],
             }
         )
+        right = self.rounds[-1]["right"]
+        if self.best is None or right > self.best[1]:
+            self.best = (step, right)
         self.taken += 1
         if len(self.rounds) > MOST_ROUNDS:
             self.rounds = self.rounds[::2]

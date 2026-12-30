@@ -20,7 +20,7 @@ test = ["pytest"]
 packages = ["learning_viewer"]
 
 [tool.setuptools.package-data]
-learning_viewer = ["page.html"]
+learning_viewer = ["*.html", "*.css", "*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

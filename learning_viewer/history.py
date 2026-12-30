@@ -3,15 +3,15 @@
 import math
 
 
-def read_loss(loss):
-    """Turns a loss into a plain number, whichever toolkit it came from."""
-    if hasattr(loss, "detach"):
-        loss = loss.detach()  # PyTorch warns if we read a value it is still tracking
+def read_number(value, name="loss"):
+    """Turns a loss or metric into a plain number, whichever toolkit it came from."""
+    if hasattr(value, "detach"):
+        value = value.detach()  # PyTorch warns if we read a value it is still tracking
     try:
-        return float(loss)
+        return float(value)
     except (TypeError, ValueError, RuntimeError):
         raise TypeError(
-            "loss should be a single number, but got {}".format(type(loss).__name__)
+            "{} should be a single number, but got {}".format(name, type(value).__name__)
         ) from None
 
 
@@ -32,9 +32,9 @@ class History:
         self._sum = 0.0
         self._count = 0
 
-    def add(self, loss):
-        loss = read_loss(loss)
-        self.steps += 1
+    def add(self, loss, step=None):
+        loss = read_number(loss)
+        self.steps = self.steps + 1 if step is None else step
         if not math.isfinite(loss):
             if self.broken_at is None:
                 self.broken_at = self.steps

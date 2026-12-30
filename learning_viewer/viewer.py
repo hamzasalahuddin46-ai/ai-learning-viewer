@@ -2,6 +2,7 @@
 
 import atexit
 import json
+import math
 import os
 import sys
 import threading
@@ -12,11 +13,20 @@ from pathlib import Path
 from socketserver import TCPServer
 
 from .explain import explain
-from .history import History
+from .history import History, read_number
 from .insights import find_insights, memorizing_since
 from .quiz import Quiz
+from .runs import FOLDER, RunStore, new_id
+from .summary import summarize
 
-PAGE = Path(__file__).with_name("page.html")
+PAGE_FILES = {
+    "/": ("page.html", "text/html; charset=utf-8"),
+    "/page.css": ("page.css", "text/css; charset=utf-8"),
+    "/chart.js": ("chart.js", "text/javascript; charset=utf-8"),
+    "/page.js": ("page.js", "text/javascript; charset=utf-8"),
+    "/advanced.js": ("advanced.js", "text/javascript; charset=utf-8"),
+}
+SAVE_EVERY = 10  # seconds
 HOST = "127.0.0.1"  # this computer only: nobody else on the network can connect
 PORTS_TO_TRY = 20
 
@@ -40,8 +50,9 @@ def _make_handler(viewer):
             host = self.headers.get("Host", "").rsplit(":", 1)[0]
             if host not in (HOST, "localhost"):
                 self._send(403, "text/plain", b"Forbidden")
-            elif self.path == "/":
-                self._send(200, "text/html; charset=utf-8", PAGE.read_bytes())
+            elif self.path in PAGE_FILES:
+                name, kind = PAGE_FILES[self.path]
+                self._send(200, kind, Path(__file__).with_name(name).read_bytes())
             elif self.path == "/data":
                 snapshot = viewer._snapshot()
                 self._send(200, "application/json", json.dumps(snapshot).encode("utf-8"))
@@ -50,6 +61,9 @@ def _make_handler(viewer):
                 with viewer._lock:
                     examples = json.dumps(viewer._quiz.examples)
                 self._send(200, "application/json", examples.encode("utf-8"))
+            elif self.path == "/runs":
+                runs = viewer._store.others(viewer._id) if viewer._store else []
+                self._send(200, "application/json", json.dumps(runs).encode("utf-8"))
             else:
                 self._send(404, "text/plain", b"Not found")
 
@@ -80,6 +94,15 @@ def _start_server(handler, port):
     return _Server((HOST, 0), handler)  # let the computer pick a free one
 
 
+def _plain_setting(value):
+    """Keeps numbers and words; anything else is written out as words."""
+    if value is None or isinstance(value, (bool, int, str)):
+        return value[:200] if isinstance(value, str) else value
+    if isinstance(value, float) and math.isfinite(value):
+        return value
+    return str(value)[:200]
+
+
 def _open_browser(url):
     has_screen = os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
     if sys.platform.startswith("linux") and not has_screen:
@@ -90,8 +113,13 @@ def _open_browser(url):
 class Viewer:
     """Create one with `watch(...)`, then call `log(...)` as training runs."""
 
-    def __init__(self, name, port, open_browser):
+    def __init__(self, name, port, open_browser, settings, save):
         self.name = str(name)
+        self._id = new_id()
+        self._settings = {str(k): _plain_setting(v) for k, v in (settings or {}).items()}
+        self._metrics = {}
+        self._store = RunStore(FOLDER) if save else None
+        self._closing = threading.Event()
         self._history = History()
         self._quiz = Quiz()
         self._state = "training"
@@ -104,16 +132,27 @@ class Viewer:
         self._server = _start_server(_make_handler(self), port)
         self.url = "http://{}:{}/".format(HOST, self._server.server_address[1])
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
+        if self._store:
+            threading.Thread(target=self._save_now_and_then, daemon=True).start()
         atexit.register(self._program_is_closing)
 
         print("Watch your model learn: {}".format(self.url), flush=True)
         if open_browser:
             _open_browser(self.url)
 
-    def log(self, loss):
-        """Sends one result to the page. Call this after each training step."""
+    def log(self, loss, **metrics):
+        """Sends one result to the page. Call this after each training step.
+
+        Add any other numbers you like by name, such as accuracy=0.9.
+        They appear in the advanced view.
+        """
+        metrics = {name: read_number(value, name) for name, value in metrics.items()}
         with self._lock:
             self._history.add(loss)
+            for name, value in metrics.items():
+                if name not in self._metrics:
+                    self._metrics[name] = History(max_points=400)
+                self._metrics[name].add(value, step=self._history.steps)
 
     def quiz(self, guesses, answers, inputs=None, names=None, loss=None):
         """Shows how the model answers the same examples as it learns.
@@ -147,14 +186,39 @@ class Viewer:
     def close(self):
         """Turns the page off."""
         atexit.unregister(self._program_is_closing)
+        self._closing.set()
         self._server.shutdown()
         self._server.server_close()
 
     def _stop(self, state):
         with self._lock:
-            if self._state == "training":
-                self._state = state
-                self._stopped = time.time()
+            if self._state != "training":
+                return
+            self._state = state
+            self._stopped = time.time()
+        self._save()
+
+    def _save_now_and_then(self):
+        while not self._closing.wait(SAVE_EVERY) and self._state == "training":
+            self._save()
+
+    def _save(self):
+        if self._store and (self._history.steps or self._quiz.rounds):
+            with self._lock:
+                summary = self._summary()
+            self._store.save(summary)
+
+    def _summary(self):
+        """The short version of this run, used for comparing it with others."""
+        about = {
+            "id": self._id,
+            "name": self.name,
+            "state": self._state,
+            "started": self._started,
+            "seconds": (self._stopped or time.time()) - self._started,
+            "settings": self._settings,
+        }
+        return dict(about, **summarize(self._history, self._quiz))
 
     def _program_is_closing(self):
         self._stop("ended")
@@ -172,6 +236,9 @@ class Viewer:
             memorizing = memorizing_since(self._history, self._quiz)
             has_quiz = bool(self._quiz.rounds)
             return {
+                "run": self._summary(),
+                "settings": self._settings,
+                "metrics": {name: list(h.points) for name, h in self._metrics.items()},
                 "name": self.name,
                 "state": self._state,
                 "steps": self._history.steps,
@@ -193,6 +260,10 @@ class Viewer:
         }
 
 
-def watch(name="My model", port=8765, open_browser=True):
-    """Opens a web page that shows how your model is learning."""
-    return Viewer(name, port, open_browser)
+def watch(name="My model", port=8765, open_browser=True, settings=None, save=True):
+    """Opens a web page that shows how your model is learning.
+
+    settings: what you chose for this run, such as {"learning rate": 0.02}
+    save:     keeps a small summary in the learning_runs folder, for comparing runs
+    """
+    return Viewer(name, port, open_browser, settings, save)

@@ -129,3 +129,54 @@ def test_quizzes_without_loss_are_still_numbered(viewer):
 def test_insights_reach_the_page(viewer):
     viewer.quiz(guesses=[9, 9, 1, 1], answers=[4, 4, 1, 1], loss=0.5)
     assert "It mixes up 4 and 9" in [i["title"] for i in data(viewer)["insights"]]
+
+
+def test_settings_and_metrics_reach_the_page():
+    v = watch("x", port=0, open_browser=False, settings={"learning rate": 0.02, "layers": [16, 32], "bad": math.nan})
+    try:
+        v.log(loss=1.0)
+        v.log(loss=0.9, accuracy=0.5)
+        d = data(v)
+        assert d["settings"] == {"learning rate": 0.02, "layers": "[16, 32]", "bad": "nan"}
+        assert d["metrics"] == {"accuracy": [[2, 0.5]]}
+    finally:
+        v.close()
+
+
+def test_a_metric_that_is_not_a_number_is_named(viewer):
+    with pytest.raises(TypeError, match="accuracy should be a single number"):
+        viewer.log(loss=1.0, accuracy="high")
+
+
+def test_finished_runs_can_be_compared():
+    first = watch("first", port=0, open_browser=False, settings={"rate": 1})
+    first.log(loss=1.0)
+    first.finish()
+    first.close()
+    second = watch("second", port=0, open_browser=False)
+    try:
+        runs = json.loads(get(second.url + "runs"))
+        assert [(r["name"], r["state"], r["settings"]) for r in runs] == [("first", "finished", {"rate": 1})]
+    finally:
+        second.close()
+
+
+def test_saving_can_be_turned_off(tmp_path):
+    v = watch("x", port=0, open_browser=False, save=False)
+    v.log(loss=1.0)
+    v.finish()
+    v.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_nothing_is_saved_when_nothing_was_logged(tmp_path):
+    v = watch("x", port=0, open_browser=False)
+    v.finish()
+    v.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("name", ["page.css", "chart.js", "page.js", "advanced.js"])
+def test_page_parts_are_served(viewer, name):
+    assert name in get(viewer.url)
+    assert get(viewer.url + name)

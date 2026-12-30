@@ -5,120 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI learning viewer</title>
 <link rel="icon" href="data:,">
-<style>
-  :root {
-    color-scheme: light dark;
-    --page: #f6f6f4; --card: #ffffff; --ink: #191919; --soft: #666666;
-    --line: #e4e4e1; --blue: #257de0;
-    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --page: #111111; --card: #191919; --ink: #efefef; --soft: #9c9c9c;
-      --line: #333333; --blue: #338ced;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 32px 20px 56px; background: var(--page); color: var(--ink);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  main { max-width: 820px; margin: 0 auto; }
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; color: var(--soft); }
-  h1 { font-size: 16px; font-weight: 600; margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-  .status { margin: 36px 0 28px; }
-  .status h2 {
-    font-size: clamp(28px, 6vw, 40px); line-height: 1.15; letter-spacing: -0.02em;
-    margin: 0 0 8px; display: flex; align-items: center; gap: 14px;
-  }
-  .status p { margin: 0; color: var(--soft); font-size: 18px; max-width: 60ch; }
-  .icon {
-    flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-    font-size: 20px; line-height: 1; letter-spacing: 0; color: #fff; background: #6b6b6b;
-  }
-  .improving .icon, .finished .icon { background: #008a17; }
-  .worse .icon, .memorizing .icon, .stuck .icon { background: var(--warning); color: #191919; }
-  .broken .icon { background: var(--critical); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-  .card h3 { margin: 0; font-size: 18px; }
-  .card > p { margin: 2px 0 16px; color: var(--soft); }
-  #chart { position: relative; height: 300px; outline-offset: 4px; touch-action: pan-y; }
-  #chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  #chart text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
-  .grid { stroke: var(--line); }
-  .cross { stroke: var(--soft); }
-  .loss { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .dot { fill: var(--blue); stroke: var(--card); stroke-width: 2; }
-  #tip {
-    position: absolute; top: 0; pointer-events: none; white-space: nowrap; font-size: 14px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
-    box-shadow: 0 2px 10px rgb(0 0 0 / .12); color: var(--soft);
-  }
-  #tip strong { color: var(--ink); display: block; font-size: 16px; }
-  [hidden] { display: none !important; }
-  details { margin-top: 16px; color: var(--soft); }
-  summary { cursor: pointer; width: fit-content; }
-  .scroll { max-height: 260px; overflow: auto; margin-top: 8px; }
-  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 4px 24px 4px 0; border-bottom: 1px solid var(--line); }
-  main.wide { max-width: 1180px; }
-  main.wide .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-  @media (min-width: 960px) { main.wide .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 959px) { #quiz { order: 1; } }
-  .score { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .score span { font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
-  .time { display: flex; align-items: center; gap: 12px; margin: 12px 0 16px; color: var(--soft); font-size: 14px; }
-  .time input { flex: 1; min-width: 0; accent-color: var(--blue); height: 24px; }
-  .time output { min-width: 13ch; text-align: right; font-variant-numeric: tabular-nums; }
-  .story { display: flex; gap: 14px; min-height: 104px; padding: 14px 0; border-block: 1px solid var(--line); }
-  .story .thing { flex: none; width: 72px; height: 72px; }
-  .story > div:last-child { min-width: 0; }
-  .story p { margin: 0; color: var(--soft); font-size: 15px; }
-  .story strong { color: var(--ink); overflow-wrap: anywhere; }
-  .thing { display: grid; place-items: center; border-radius: 6px; overflow: hidden; background: var(--page); color: var(--soft); font-size: 13px; }
-  .thing img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-  .path { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; font-size: 14px; }
-  .path span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .path i { font-style: normal; color: var(--soft); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; }
-  .tabs button {
-    font: inherit; font-size: 14px; padding: 4px 12px; border-radius: 99px; cursor: pointer;
-    border: 1px solid var(--line); background: none; color: var(--soft); font-variant-numeric: tabular-nums;
-  }
-  .tabs button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--card); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile, 44px), 1fr)); gap: 6px; }
-  .tile {
-    font: inherit; font-size: 13px; line-height: 1.3; padding: 3px; border-radius: 8px; cursor: pointer; min-width: 0;
-    border: 2px solid transparent; background: none; color: var(--soft); text-align: center;
-  }
-  .tile .thing { aspect-ratio: 1; }
-  .tile .guess { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tile.wrong { border-color: var(--critical); color: var(--ink); font-weight: 600; }
-  .tile[aria-pressed=true] { outline: 2px solid var(--blue); outline-offset: 1px; }
-  .words .thing { aspect-ratio: auto; padding: 8px; font-size: 14px; font-weight: 400; text-align: left; place-items: start; }
-  .words .thing span, .story .thing span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-  .ok { color: #008a17; } .bad { color: var(--critical); }
-  @media (prefers-color-scheme: dark) { .ok { color: #0aac23; } .bad { color: #eb6263; } }
-  .note { margin: 12px 0 0; color: var(--soft); font-size: 14px; }
-  #insights { margin-top: 24px; }
-  #insights ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 16px; }
-  #insights li { display: grid; grid-template-columns: 24px 1fr; gap: 0 12px; }
-  #insights b { font-weight: 600; overflow-wrap: anywhere; }
-  #insights p { grid-column: 2; margin: 0; color: var(--soft); font-size: 15px; }
-  .mark {
-    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-    font-size: 14px; line-height: 1; background: var(--page); color: var(--ink);
-  }
-  .mark.memorizing { background: var(--warning); color: #191919; }
-  .help { margin-top: 24px; color: var(--soft); max-width: 65ch; }
-  .help strong { color: var(--ink); }
-</style>
+<link rel="stylesheet" href="page.css">
 </head>
 <body>
 <main>
   <header>
     <h1 id="name">AI learning viewer</h1>
     <span id="progress"></span>
+    <div class="tabs" id="view" role="group" aria-label="How much to show">
+      <button data-view="simple" aria-pressed="true">Simple</button>
+      <button data-view="advanced" aria-pressed="false">Advanced</button>
+    </div>
   </header>
 
   <section class="status" id="status">
@@ -158,10 +55,7 @@
   <section class="card">
     <h3>How wrong are its guesses?</h3>
     <p>Lower is better.</p>
-    <div id="chart" tabindex="0" role="img" aria-label="Graph of the loss. Use the left and right arrow keys to read values.">
-      <svg id="svg" aria-hidden="true"></svg>
-      <div id="tip" hidden><strong id="tip-loss"></strong><span id="tip-step"></span></div>
-    </div>
+    <div class="chart" id="chart"></div>
     <details id="numbers">
       <summary>See the numbers</summary>
       <div class="scroll"><table>
@@ -181,331 +75,43 @@
   One round of that is a <strong>step</strong>. Small wobbles are normal, so watch the overall direction.</p>
   </div>
   </div>
+
+  <div id="advanced" hidden>
+    <section class="card">
+      <h3>Details</h3>
+      <dl class="stats" id="stats"></dl>
+    </section>
+
+    <div class="small-cards">
+      <section class="card" id="both" hidden>
+        <h3>Practice against quiz</h3>
+        <p>If the quiz line climbs while practice keeps falling, the model may be memorizing.</p>
+        <div class="legend" id="both-legend"></div>
+        <div class="chart" id="both-chart"></div>
+      </section>
+      <section class="card" id="settings">
+        <h3>Settings</h3>
+        <p id="settings-help">What was chosen for this run.</p>
+        <dl class="pairs" id="settings-list"></dl>
+      </section>
+    </div>
+
+    <section class="card" id="compare">
+      <h3>Compare with earlier runs</h3>
+      <p id="compare-help"></p>
+      <div id="compare-body" hidden>
+        <p class="verdict" id="verdict"></p>
+        <div class="legend" id="compare-legend"></div>
+        <div class="chart" id="compare-chart"></div>
+        <div class="wide-table"><table id="compare-table"></table></div>
+        <p class="note">Settings that differ from this run are in bold. "Loss at the end" is the average of the last tenth of training.</p>
+      </div>
+    </section>
+  </div>
 </main>
 
-<script>
-const $ = id => document.getElementById(id);
-const ICONS = { waiting: "…", starting: "…", improving: "↓", level: "→", worse: "↑", broken: "!", finished: "✓", ended: "■", memorizing: "!", stuck: "→" };
-const MARKS = { memorizing: "!", progress: "↗", mixup: "⇄", hardest: "?" };
-const SVG = "http://www.w3.org/2000/svg";
-const MAX_DRAWN = 120;
-let shown = [];      // the averaged points on screen
-let place = null;    // turns a point into a position
-let picked = null;   // which point the reader is looking at
-let last = "";
-let everConnected = false;
-let ended = false;
-let failures = 0;
-
-// Averages neighbouring points so the direction is easy to see.
-function smooth(points) {
-  const size = Math.ceil(points.length / MAX_DRAWN);
-  const out = [];
-  for (let i = 0; i < points.length; i += size) {
-    const group = points.slice(i, i + size);
-    out.push([group[group.length - 1][0], group.reduce((sum, p) => sum + p[1], 0) / group.length]);
-  }
-  return out;
-}
-
-function format(value) {
-  if (value !== 0 && (Math.abs(value) < 0.001 || Math.abs(value) >= 1e6)) return value.toExponential(1);
-  return value.toLocaleString("en", { maximumFractionDigits: Math.abs(value) < 1 ? 4 : 2 });
-}
-
-function niceStep(range, count) {
-  const rough = range / count, power = 10 ** Math.floor(Math.log10(rough));
-  return [1, 2, 5, 10].find(n => n * power >= rough) * power;
-}
-
-function add(name, attributes, text) {
-  const node = document.createElementNS(SVG, name);
-  for (const key in attributes) node.setAttribute(key, attributes[key]);
-  if (text !== undefined) node.textContent = text;
-  $("svg").append(node);
-  return node;
-}
-
-function draw() {
-  $("svg").replaceChildren();
-  $("tip").hidden = true;
-  if (!shown.length) return;
-
-  const width = $("chart").clientWidth, height = $("chart").clientHeight;
-  const values = shown.map(p => p[1]);
-  let low = Math.min(0, ...values), high = Math.max(0, ...values);
-  if (high === low) high = low + 1;
-  const gap = niceStep(high - low, 4);
-  low = Math.floor(low / gap) * gap;
-  high = Math.ceil(high / gap) * gap;
-  const ticks = [];
-  for (let i = 0; i <= Math.round((high - low) / gap); i++) ticks.push(low + i * gap);
-  const labels = ticks.map(t => format(Number(t.toPrecision(6))));
-
-  const left = 14 + 7.5 * Math.max(...labels.map(l => l.length));
-  const right = width - 8, top = 10, bottom = height - 28;
-  const first = shown[0][0], final = shown[shown.length - 1][0];
-  const y = v => bottom - (v - low) / (high - low) * (bottom - top);
-  const x = s => final === first ? left : left + (s - first) / (final - first) * (right - left);
-  place = p => [x(p[0]), y(p[1])];
-
-  ticks.forEach((t, i) => {
-    add("line", { class: "grid", x1: left, x2: right, y1: y(t), y2: y(t) });
-    add("text", { x: left - 8, y: y(t) + 4, "text-anchor": "end" }, labels[i]);
-  });
-  add("text", { x: left, y: height - 6 }, "Start");
-  add("text", { x: right, y: height - 6, "text-anchor": "end" }, "Step " + final.toLocaleString("en"));
-  add("path", { class: "loss", d: "M" + shown.map(p => place(p).map(n => n.toFixed(1)).join(",")).join("L") });
-
-  if (picked !== null) picked = Math.min(picked, shown.length - 1);
-  const point = shown[picked === null ? shown.length - 1 : picked];
-  const [px, py] = place(point);
-  if (picked !== null) {
-    add("line", { class: "cross", x1: px, x2: px, y1: top, y2: bottom });
-    $("tip-loss").textContent = "Loss " + format(point[1]);
-    $("tip-step").textContent = "around step " + point[0].toLocaleString("en");
-    $("tip").hidden = false;
-    const tip = $("tip").offsetWidth;
-    $("tip").style.left = (px + 12 + tip > width ? Math.max(0, px - 12 - tip) : px + 12) + "px";
-  }
-  add("circle", { class: "dot", cx: px, cy: py, r: 5 });
-}
-
-function fillTable() {
-  if (!$("numbers").open) return;
-  $("rows").replaceChildren(...shown.map(p => {
-    const row = document.createElement("tr");
-    row.insertCell().textContent = p[0].toLocaleString("en");
-    row.insertCell().textContent = format(p[1]);
-    return row;
-  }));
-}
-
-function say(mood, title, text) {
-  $("status").className = "status " + mood;
-  $("icon").textContent = ICONS[mood];
-  if ($("title").textContent !== title) $("title").textContent = title;
-  $("text").textContent = text;
-}
-
-function show(data) {
-  $("name").textContent = data.name;
-  document.title = data.explanation.title + " · " + data.name;
-  const s = Math.floor(data.seconds);
-  const time = s < 60 ? s + " sec" : s < 3600 ? Math.floor(s / 60) + " min " + s % 60 + " sec"
-    : Math.floor(s / 3600) + " hr " + Math.floor(s % 3600 / 60) + " min";
-  $("progress").textContent = data.steps.toLocaleString("en") + (data.steps === 1 ? " step · " : " steps · ") + time;
-  say(data.explanation.mood, data.explanation.title, data.explanation.text);
-  shown = smooth(data.points);
-  showInsights(data.insights);
-  if (data.quiz) showQuiz(data.quiz);
-  draw();
-  fillTable();
-}
-
-function showInsights(list) {
-  $("insights").hidden = !list.length;
-  $("findings").replaceChildren(...list.map(finding => {
-    const item = document.createElement("li");
-    const mark = document.createElement("span");
-    mark.className = "mark " + finding.kind;
-    mark.textContent = finding.title.startsWith("It knows less") ? "↘" : MARKS[finding.kind];
-    mark.setAttribute("aria-hidden", "true");
-    const title = document.createElement("b");
-    title.textContent = finding.title;
-    const text = document.createElement("p");
-    text.textContent = finding.text;
-    item.append(mark, title, text);
-    return item;
-  }));
-}
-
-// ---- The quiz ----
-let quiz = null;
-let examples = null;
-let askedForExamples = false;
-let chosen = null;     // the example whose story is shown
-let choseIt = false;   // true once the reader has picked one
-let followNow = true;  // false while the reader looks at an earlier quiz
-let filter = "all";
-
-async function showQuiz(latest) {
-  quiz = latest;
-  if (!examples) {
-    if (askedForExamples) return;
-    askedForExamples = true;
-    try {
-      const received = await (await fetch("examples")).json();
-      makeTiles(received);
-      examples = received;
-    } catch {
-      askedForExamples = false;
-      return;
-    }
-    $("quiz").hidden = false;
-    document.querySelector("main").classList.add("wide");
-    draw();
-  }
-  const newest = quiz.rounds.length - 1;
-  const step = followNow ? null : Number($("when").dataset.step);
-  $("when").max = newest;
-  // Older quizzes get thinned out, so find the moment again by its step.
-  $("when").value = followNow ? newest : quiz.rounds.reduce((best, r, i) => r.step <= step ? i : best, 0);
-  drawQuiz();
-}
-
-function fill(box, example, number) {
-  let inside;
-  if (example.picture) {
-    inside = document.createElement("img");
-    inside.src = example.picture;
-    inside.alt = "";
-  } else {
-    inside = document.createElement("span");
-    inside.textContent = example.words || "#" + (number + 1);
-  }
-  box.replaceChildren(inside);
-}
-
-function makeTiles(list) {
-  if (list.some(e => e.words)) {
-    $("tiles").classList.add("words");
-    $("tiles").style.setProperty("--tile", "180px");
-  } else if (list.some(e => e.answer.length > 3)) {
-    $("tiles").style.setProperty("--tile", "76px");
-  }
-  $("tiles").replaceChildren(...list.map((example, i) => {
-    const tile = document.createElement("button");
-    tile.className = "tile";
-    const thing = document.createElement("div");
-    thing.className = "thing";
-    fill(thing, example, i);
-    const guess = document.createElement("span");
-    guess.className = "guess";
-    tile.append(thing, guess);
-    tile.onclick = () => { chosen = i; choseIt = true; drawQuiz(); };
-    return tile;
-  }));
-}
-
-function drawQuiz() {
-  const now = Number($("when").value), round = quiz.rounds[now];
-  const isRight = i => round.guesses[i] === examples[i].answer;
-  const count = n => n.toLocaleString("en");
-  const moment = round.step ? "Step " + count(round.step) : "Before training";
-
-  $("right").textContent = count(round.right);
-  $("total").textContent = "of " + count(quiz.total) + " right";
-  $("moment").textContent = moment;
-  $("when").dataset.step = round.step;
-  $("when").setAttribute("aria-valuetext", moment);
-
-  // Until the reader picks one, show an example that started wrong and is now right.
-  if (!choseIt) {
-    const first = quiz.rounds[0].guesses, last = quiz.rounds[quiz.rounds.length - 1].guesses;
-    const learned = i => first[i] !== examples[i].answer && last[i] === examples[i].answer;
-    if (chosen === null || !learned(chosen)) {
-      const found = examples.findIndex((_, i) => learned(i));
-      if (found >= 0) chosen = found;
-      else if (chosen === null) chosen = 0;
-    }
-  }
-
-  let right = 0;
-  [...$("tiles").children].forEach((tile, i) => {
-    const ok = isRight(i);
-    right += ok;
-    tile.classList.toggle("wrong", !ok);
-    tile.hidden = filter !== "all" && (filter === "right") !== ok;
-    tile.setAttribute("aria-pressed", i === chosen);
-    tile.lastChild.textContent = (ok ? "" : "✗ ") + round.guesses[i];
-    const about = "It said " + round.guesses[i] + (ok ? ", which is right." : ". The answer is " + examples[i].answer + ".");
-    tile.title = about;
-    tile.setAttribute("aria-label", "Example " + (i + 1) + ". " + about);
-  });
-
-  const totals = { all: examples.length, right, wrong: examples.length - right };
-  const names = { all: "All", right: "Right", wrong: "Wrong" };
-  for (const tab of $("tabs").children) {
-    tab.textContent = names[tab.dataset.show] + " " + totals[tab.dataset.show];
-    tab.setAttribute("aria-pressed", tab.dataset.show === filter);
-  }
-  if (quiz.total > examples.length) $("tabs").title = "Showing the first " + examples.length + " examples.";
-  $("none").hidden = totals[filter] > 0;
-
-  fill($("story-thing"), examples[chosen], chosen);
-  $("story-answer").textContent = "The right answer is " + examples[chosen].answer + ".";
-  $("story-text").textContent = quiz.stories[chosen];
-
-  // Its answers in order, without repeats: 1 → 9 → 7
-  const answers = quiz.rounds.map(r => r.guesses[chosen]).filter((g, i, all) => g !== all[i - 1]);
-  const parts = [];
-  if (answers.length > 8) parts.push(["i", "…"]);
-  answers.slice(-8).forEach((g, i) => {
-    if (i || parts.length) parts.push(["i", "→"]);
-    parts.push(["span", g, g === examples[chosen].answer]);
-  });
-  $("story-path").replaceChildren(...parts.map(([kind, text, ok]) => {
-    const node = document.createElement(kind);
-    node.textContent = kind === "i" ? text : text + (ok ? " ✓" : " ✗");
-    if (kind === "span") node.className = ok ? "ok" : "bad";
-    return node;
-  }));
-}
-
-$("when").addEventListener("input", () => {
-  followNow = $("when").value === $("when").max;
-  drawQuiz();
-});
-$("tabs").addEventListener("click", event => {
-  if (!event.target.dataset.show) return;
-  filter = event.target.dataset.show;
-  drawQuiz();
-});
-
-async function update() {
-  try {
-    const response = await fetch("data");
-    const body = await response.text();
-    failures = 0;
-    everConnected = true;
-    if (body !== last) {
-      last = body;
-      const data = JSON.parse(body);
-      ended = data.state !== "training";
-      show(data);
-    }
-  } catch {
-    failures++;
-    // Once training is over, a missing program is expected. Keep the last result.
-    if (failures >= 3 && !ended) {
-      if (everConnected) say("ended", "Training stopped", "The training program has closed. This is the last thing it sent.");
-      else say("waiting", "Can't find your training program", "Start it again and this page will connect by itself.");
-    }
-  }
-  setTimeout(update, failures || ended ? 2000 : 500);
-}
-
-$("chart").addEventListener("pointermove", event => {
-  if (!shown.length) return;
-  const mouse = event.clientX - $("chart").getBoundingClientRect().left;
-  picked = shown.reduce((best, p, i) =>
-    Math.abs(place(p)[0] - mouse) < Math.abs(place(shown[best])[0] - mouse) ? i : best, 0);
-  draw();
-});
-const letGo = () => { picked = null; draw(); };
-$("chart").addEventListener("pointerleave", letGo);
-$("chart").addEventListener("blur", letGo);
-$("chart").addEventListener("keydown", event => {
-  const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-  if (!move || !shown.length) return;
-  event.preventDefault();
-  picked = Math.max(0, Math.min(shown.length - 1, (picked === null ? shown.length - 1 : picked) + move));
-  draw();
-});
-$("numbers").addEventListener("toggle", fillTable);
-addEventListener("resize", draw);
-update();
-</script>
+<script src="chart.js"></script>
+<script src="advanced.js"></script>
+<script src="page.js"></script>
 </body>
 </html>

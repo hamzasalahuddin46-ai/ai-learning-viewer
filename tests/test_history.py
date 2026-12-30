@@ -66,3 +66,11 @@ def test_accepts_tensor_like_numbers():
 def test_says_clearly_when_loss_is_not_a_number():
     with pytest.raises(TypeError, match="loss should be a single number"):
         History().add("hello")
+
+
+def test_a_step_can_be_given():
+    h = History()
+    h.add(0.5, step=100)
+    h.add(0.6, step=200)
+    assert h.points == [[100, 0.5], [200, 0.6]]
+    assert h.steps == 200
