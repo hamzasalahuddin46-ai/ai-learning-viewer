@@ -1,19 +1,35 @@
-# AI learning viewer
+<div align="center">
 
-Created by [Hamza Salahuddin](https://github.com/hamzasalahuddin46-ai)
+<img src="docs/banner.svg" alt="AI learning viewer: watch your AI model learn, live, in plain words" width="100%">
 
-Watch your AI model learn, live, in plain words. Everything stays on your computer.
+**Add two lines to your training code. Everything stays on your computer.**
 
-![A model learning to read handwritten numbers: mistakes outlined in red disappear as the loss graph falls](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/demo.gif)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-```python
-from learning_viewer import watch
+[Install](#install) · [Try the demo](#try-the-demo) · [Use it in your code](#use-it-with-your-own-training-code) · [Report a bug](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues)
 
-viewer = watch("My first run")    # opens a live page in your browser
-viewer.log(loss=loss)             # call this after each training step
-```
+<img src="https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/demo.gif" alt="A model learning to read handwritten numbers: mistakes outlined in red disappear as the loss graph falls" width="820">
 
-Install it with one line. It needs Python 3.9 or newer, and nothing else:
+</div>
+
+## Why use it
+
+| | What you get |
+|---|---|
+| 👀 **See its answers** | Which examples it gets right and wrong, not just numbers |
+| ⏪ **Go back in time** | Drag a slider to watch wrong answers turn into right ones |
+| 💬 **Plain words** | "At first it said 1. It has been right since step 200." |
+| 🚨 **Warnings** | "It mixes up 4 and 9." "It may be memorizing instead of learning." |
+| 🤖 **Chatbots too** | Its answers before training and now, side by side |
+| 📊 **Advanced view** | Extra metrics, your settings, and earlier runs side by side |
+| 📤 **Share a run** | One file anyone can open and play, with nothing to install |
+
+> **Next up:** a chatbot demo you can run yourself.
+
+## Install
+
+It needs Python 3.9 or newer, and nothing else.
 
 **Mac and Linux**
 
@@ -27,14 +43,14 @@ python3 -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewe
 python -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/archive/refs/heads/main.zip
 ```
 
-- **See its answers, not just numbers.** Which examples it gets right, and which it gets wrong.
-- **Go back in time.** Drag a slider to watch wrong answers turn into right ones.
-- **Plain words.** "At first it said 1. It has been right since step 200."
-- **It tells you what's going on.** "It mixes up 4 and 9." "It may be memorizing instead of learning."
-- **An advanced view when you want it.** Extra metrics, your settings, and earlier runs side by side.
-- **Share a run as one file.** Anyone can open it and press play, without installing anything.
+## Quick start
 
-> **Next up:** a chatbot demo you can run yourself.
+```python
+from learning_viewer import watch
+
+viewer = watch("My first run")    # opens a live page in your browser
+viewer.log(loss=loss)             # call this after each training step
+```
 
 ## Try the demo
 
@@ -65,7 +81,7 @@ at the end of the start command, and see which run did better on the quiz.
 
 ## Use it with your own training code
 
-[Install it](#ai-learning-viewer) with the line for your computer above. Then add two lines:
+[Install it](#install), then add two lines:
 
 ```python
 from learning_viewer import watch
@@ -142,7 +158,13 @@ answers and settings, so check you're happy to share those. Your other runs are 
 The viewer itself needs nothing but Python, and works with any training toolkit.
 To keep the page working after training ends, finish with `viewer.wait()`.
 
-## What's in here
+## Feedback
+
+Found a bug or want a feature? [Open an issue](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues).
+If this helped you, a star helps other people find it.
+
+<details>
+<summary><b>What's in each file</b></summary>
 
 | Path | What it does |
 |---|---|
@@ -160,6 +182,10 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 | `examples/handwritten_numbers.py` | The demo |
 | `tests/` | Automatic checks: `pip install -e ".[test]"`, then `python -m pytest` |
 
+</details>
+
 ## License
 
 [MIT](LICENSE): free to use, change and share.
+
+Created by [Hamza Salahuddin](https://github.com/hamzasalahuddin46-ai)
