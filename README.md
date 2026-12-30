@@ -34,7 +34,7 @@ python -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewer
 - **An advanced view when you want it.** Extra metrics, your settings, and earlier runs side by side.
 - **Share a run as one file.** Anyone can open it and press play, without installing anything.
 
-> **Next up:** support for fine-tuning chatbots.
+> **Next up:** a chatbot demo you can run yourself.
 
 ## Try the demo
 
@@ -65,7 +65,7 @@ at the end of the start command, and see which run did better on the quiz.
 
 ## Use it with your own training code
 
-[Install it](#ai-learning-viewer) with the one line above. Then add two lines:
+[Install it](#ai-learning-viewer) with the line for your computer above. Then add two lines:
 
 ```python
 from learning_viewer import watch
@@ -98,6 +98,24 @@ if step % 50 == 0:
 - `inputs` can be pictures or text. Add `names=["cat", "dog"]` to show words instead of numbers.
 - The page shows the first 100 examples. Bigger quizzes are still scored in full.
 
+### Training a chatbot?
+
+Ask it the same questions every so often, and the page shows each answer before training and now:
+
+```python
+questions = ["What is the moon?", "How do I cook rice?"]    # pick them once
+
+if step % 50 == 0:
+    answers = [ask(model, question) for question in questions]    # your code, giving text
+    viewer.chat(questions=questions, answers=answers)
+```
+
+- Ask once before training starts, so there is a "before" to compare with.
+- The page counts how many answers changed. It can't tell whether they got better, so read them.
+- If you have your own rule for a good answer, add `check=lambda question, answer: "Arr" in answer`
+  and the page shows how many pass.
+- Answering takes time, so ask less often if training slows down.
+
 ### Fill in the advanced view
 
 ```python
@@ -118,8 +136,8 @@ Press **Save to share** at the top of the page, or add this at the end of your c
 viewer.save_page("my-run.html")
 ```
 
-You get one file that opens in any browser, even offline. It contains your quiz examples and
-settings, so check you're happy to share those. Your other runs are never included.
+You get one file that opens in any browser, even offline. It contains your quiz examples, chat
+answers and settings, so check you're happy to share those. Your other runs are never included.
 
 The viewer itself needs nothing but Python, and works with any training toolkit.
 To keep the page working after training ends, finish with `viewer.wait()`.
@@ -134,6 +152,7 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 | `learning_viewer/picture.py` | Turns training pictures into ones a web page can show |
 | `learning_viewer/explain.py` | Turns the numbers into plain words |
 | `learning_viewer/runs.py`, `summary.py` | Save each run so you can compare them |
+| `learning_viewer/chat.py` | Remembers how a chatbot's answers change |
 | `learning_viewer/replay.py` | Packs a run into one file for sharing |
 | `learning_viewer/viewer.py` | Sends the results to the web page |
 | `learning_viewer/page.html`, `.css`, `.js` | The web page you see |

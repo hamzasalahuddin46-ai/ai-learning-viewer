@@ -66,7 +66,7 @@ def start_and_end(losses):
     return start, end
 
 
-def explain(history, state, has_quiz=False, memorizing=None):
+def explain(history, state, has_quiz=False, memorizing=None, has_chat=False):
     """Returns a mood, a short title and a sentence for the page.
 
     `state` is "training", "finished" or "ended" (stopped without finishing).
@@ -98,6 +98,16 @@ def explain(history, state, has_quiz=False, memorizing=None):
         return {
             "mood": "starting",
             "title": "Taking the quiz",
+            "text": "The graph will appear when the first loss arrives.",
+        }
+
+    if not losses and has_chat:
+        if state == "finished":
+            text = "See how its answers changed below."
+            return {"mood": "finished", "title": "Training finished", "text": text}
+        return {
+            "mood": "starting",
+            "title": "Answering questions",
             "text": "The graph will appear when the first loss arrives.",
         }
 

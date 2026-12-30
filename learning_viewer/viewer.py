@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
 
+from .chat import Chat
 from .explain import explain
 from .history import History, read_number
 from .insights import find_insights, memorizing_since
@@ -24,6 +25,8 @@ PAGE_FILES = {
     "/": ("page.html", "text/html; charset=utf-8"),
     "/page.css": ("page.css", "text/css; charset=utf-8"),
     "/chart.js": ("chart.js", "text/javascript; charset=utf-8"),
+    "/player.js": ("player.js", "text/javascript; charset=utf-8"),
+    "/chat.js": ("chat.js", "text/javascript; charset=utf-8"),
     "/page.js": ("page.js", "text/javascript; charset=utf-8"),
     "/advanced.js": ("advanced.js", "text/javascript; charset=utf-8"),
 }
@@ -125,6 +128,7 @@ class Viewer:
         self._closing = threading.Event()
         self._history = History()
         self._quiz = Quiz()
+        self._chat = Chat()
         self._state = "training"
         self._lock = threading.Lock()
         self._final_result_seen = threading.Event()
@@ -173,6 +177,21 @@ class Viewer:
             step = self._history.steps or self._quiz.taken
             self._quiz.add(step, guesses, answers, inputs, names, loss)
 
+    def chat(self, questions, answers, check=None):
+        """Shows how a chatbot answers the same questions as it learns.
+
+        Call this every so often, with the same questions in the same order.
+
+        questions: what you asked, as a list of text
+        answers:   what the model said to each one, as text
+        check:     optional, your own rule for a good answer: a function that gets the
+                   question and the answer, and returns True or False
+        """
+        with self._lock:
+            # Without any losses to count, number the rounds instead.
+            step = self._history.steps or self._chat.taken
+        self._chat.add(step, questions, answers, check)
+
     def finish(self):
         """Tells the page that training is complete."""
         self._stop("finished")
@@ -180,7 +199,7 @@ class Viewer:
     def save_page(self, path="my-run.html"):
         """Saves this run as one web page you can send to anyone.
 
-        It includes your quiz examples and settings, but none of your other runs.
+        It includes your quiz examples, chat answers and settings, but none of your other runs.
         """
         path = Path(path).absolute()
         path.write_text(self._replay(), encoding="utf-8")
@@ -216,7 +235,7 @@ class Viewer:
             self._save()
 
     def _save(self):
-        if self._store and (self._history.steps or self._quiz.rounds):
+        if self._store and (self._history.steps or self._quiz.rounds or self._chat.rounds):
             with self._lock:
                 summary = self._summary()
             self._store.save(summary)
@@ -247,7 +266,7 @@ class Viewer:
     def _snapshot(self):
         with self._lock:
             memorizing = memorizing_since(self._history, self._quiz)
-            has_quiz = bool(self._quiz.rounds)
+            has_quiz, has_chat = bool(self._quiz.rounds), bool(self._chat.rounds)
             return {
                 "run": self._summary(),
                 "settings": self._settings,
@@ -258,9 +277,10 @@ class Viewer:
                 "latest": self._history.latest,
                 "seconds": (self._stopped or time.time()) - self._started,
                 "points": list(self._history.points),
-                "explanation": explain(self._history, self._state, has_quiz, memorizing),
+                "explanation": explain(self._history, self._state, has_quiz, memorizing, has_chat),
                 "insights": find_insights(self._history, self._quiz),
                 "quiz": self._quiz_snapshot(),
+                "chat": self._chat.snapshot(),
             }
 
     def _replay(self):

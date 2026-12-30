@@ -60,7 +60,8 @@ th, td { text-align: right; padding: 4px 24px 4px 0; border-bottom: 1px solid va
 main.wide { max-width: 1180px; }
 main.wide .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 960px) { main.wide .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 959px) { #quiz { order: 1; } }
+#answers-column { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 959px) { #answers-column { order: 1; } }
 .score { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .score span { font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
 .time { display: flex; align-items: center; gap: 12px; margin: 12px 0 16px; color: var(--soft); font-size: 14px; }
@@ -95,7 +96,8 @@ main.wide .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 
 .words .thing span, .story .thing span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .ok { color: #008a17; } .bad { color: var(--critical); }
 @media (prefers-color-scheme: dark) { .ok { color: #0aac23; } .bad { color: #eb6263; } }
-.note { margin: 12px 0 0; color: var(--soft); font-size: 14px; }
+.card > .note { margin: 12px 0 0; }
+.note { color: var(--soft); font-size: 14px; }
 #insights { margin-top: 24px; }
 #insights ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 16px; }
 #insights li { display: grid; grid-template-columns: 24px 1fr; gap: 0 12px; }
@@ -138,7 +140,7 @@ main.advanced { max-width: 1180px; }
 
 /* ---- Sharing and playing back ---- */
 #save { font-size: 14px; color: var(--soft); }
-#play {
+.play {
   flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); padding: 0;
   background: none; color: var(--ink); font-size: 12px; line-height: 1; cursor: pointer;
 }
@@ -147,3 +149,26 @@ main.advanced { max-width: 1180px; }
   .time output { margin-left: auto; }
   .time input { order: 1; flex-basis: 100%; }  /* a row of its own, wide enough to drag */
 }
+
+/* ---- The chat ---- */
+.talk { padding: 16px 0; border-block: 1px solid var(--line); }
+.talk .question { margin: 0; }
+.talk .answer { margin: 4px 0; }
+.question { font-weight: 600; overflow-wrap: anywhere; }
+.answers { display: grid; gap: 12px; margin-top: 12px; align-items: start; min-height: 170px; }
+@media (min-width: 560px) { .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.when, .verdict-mark { display: block; font-size: 14px; }
+.when { color: var(--soft); }
+.answer {
+  padding: 10px 14px; border-radius: 4px 14px 14px; background: var(--page);
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow-y: auto;
+}
+.answer.silent { color: var(--soft); }
+#ask-another h4 { margin: 16px 0 8px; font-size: 14px; font-weight: 400; color: var(--soft); }
+#questions { display: grid; gap: 6px; max-height: 300px; overflow-y: auto; }
+#questions button {
+  font: inherit; font-size: 15px; text-align: left; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: none; color: var(--ink); overflow-wrap: anywhere;
+}
+#questions button[aria-pressed=true] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+#questions span { margin-right: 8px; }

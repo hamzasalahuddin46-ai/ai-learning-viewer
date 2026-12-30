@@ -16,7 +16,7 @@
       <button data-view="simple" aria-pressed="true">Simple</button>
       <button data-view="advanced" aria-pressed="false">Advanced</button>
     </div>
-    <a id="save" href="replay" title="Includes your quiz examples and settings, but none of your other runs">Save to share</a>
+    <a id="save" href="replay" title="Includes your quiz examples, chat answers and settings, but none of your other runs">Save to share</a>
   </header>
 
   <section class="status" id="status">
@@ -25,12 +25,37 @@
   </section>
 
   <div class="columns">
+  <div id="answers-column">
+  <section class="card" id="chat" hidden>
+    <h3>How does it answer?</h3>
+    <p>It gets the same questions again and again, so you can watch its answers change.</p>
+    <div class="score"><b id="chat-count"></b> <span id="chat-total"></span></div>
+    <div class="time">
+      <button class="play" aria-label="Play from the start">▶</button>
+      <label for="chat-when">Go back in time</label>
+      <input type="range" id="chat-when" min="0" value="0">
+      <output for="chat-when"></output>
+    </div>
+    <div class="talk">
+      <p class="question" id="question"></p>
+      <div class="answers">
+        <div id="answer-first"><span class="when"></span><p class="answer"></p><span class="verdict-mark" hidden></span></div>
+        <div id="answer-now"><span class="when"></span><p class="answer"></p><span class="verdict-mark" hidden></span></div>
+      </div>
+    </div>
+    <div id="ask-another">
+      <h4>Pick a question</h4>
+      <div id="questions"></div>
+    </div>
+    <p class="note" id="chat-note"></p>
+  </section>
+
   <section class="card" id="quiz" hidden>
     <h3>What does it get right?</h3>
     <p>It takes the same quiz again and again, so you can watch its answers change.</p>
     <div class="score"><b id="right"></b> <span id="total"></span></div>
     <div class="time">
-      <button id="play" aria-label="Play from the start">▶</button>
+      <button class="play" aria-label="Play from the start">▶</button>
       <label for="when">Go back in time</label>
       <input type="range" id="when" min="0" value="0">
       <output id="moment" for="when"></output>
@@ -52,6 +77,7 @@
     <p class="note" id="none" hidden>None at this moment.</p>
     <p class="note">Under each example is the model's answer. ✗ and a red border mean it was wrong. Pick any example to see its story.</p>
   </section>
+  </div>
 
   <div>
   <section class="card">
@@ -113,6 +139,8 @@
 </main>
 
 <script src="chart.js"></script>
+<script src="player.js"></script>
+<script src="chat.js"></script>
 <script src="advanced.js"></script>
 <script src="page.js"></script>
 </body>

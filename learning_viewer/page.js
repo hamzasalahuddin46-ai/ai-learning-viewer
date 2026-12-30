@@ -6,11 +6,11 @@ let last = "";
 let everConnected = false;
 let ended = false;
 let failures = 0;
+let run = null;
 let lossPoints = [];
 
 function drawLoss() {
-  const step = followNow || !quiz ? null : Number($("when").dataset.step);
-  lossChart([{ name: "Loss", color: "var(--series-1)", points: lossPoints }], step);
+  lossChart([{ name: "Loss", color: "var(--series-1)", points: lossPoints }], looking && looking.step);
 }
 
 function fillTable() {
@@ -40,6 +40,7 @@ function show(data) {
   drawLoss();
   showInsights(data.insights);
   if (data.quiz) showQuiz(data.quiz);
+  if (data.chat) showChat(data.chat);
   fillTable();
   showAdvanced(data);
 }
@@ -62,12 +63,12 @@ function showInsights(list) {
 }
 
 // ---- The quiz ----
+const quizPlayer = makePlayer($("quiz"), 250, drawQuiz);
 let quiz = null;
 let examples = null;
 let askedForExamples = false;
 let chosen = null;     // the example whose story is shown
 let choseIt = false;   // true once the reader has picked one
-let followNow = true;  // false while the reader looks at an earlier quiz
 let filter = "all";
 
 async function showQuiz(latest) {
@@ -87,12 +88,7 @@ async function showQuiz(latest) {
     document.querySelector("main").classList.add("wide");
     redrawCharts();
   }
-  const newest = quiz.rounds.length - 1;
-  const step = followNow ? null : Number($("when").dataset.step);
-  $("when").max = newest;
-  // Older quizzes get thinned out, so find the moment again by its step.
-  $("when").value = followNow ? newest : quiz.rounds.reduce((best, r, i) => r.step <= step ? i : best, 0);
-  drawQuiz();
+  quizPlayer.update(quiz.rounds);
 }
 
 function fill(box, example, number) {
@@ -130,16 +126,12 @@ function makeTiles(list) {
 }
 
 function drawQuiz() {
-  const now = Number($("when").value), round = quiz.rounds[now];
+  const round = quiz.rounds[quizPlayer.now];
   const isRight = i => round.guesses[i] === examples[i].answer;
   const count = n => n.toLocaleString("en");
-  const moment = round.step ? "Step " + count(round.step) : "Before training";
 
   $("right").textContent = count(round.right);
   $("total").textContent = "of " + count(quiz.total) + " right";
-  $("moment").textContent = moment;
-  $("when").dataset.step = round.step;
-  $("when").setAttribute("aria-valuetext", moment);
 
   // Until the reader picks one, show an example that started wrong and is now right.
   if (!choseIt) {
@@ -194,34 +186,6 @@ function drawQuiz() {
   }));
 }
 
-function goTo(round) {
-  $("when").value = round;
-  followNow = $("when").value === $("when").max;
-  drawQuiz();
-  drawLoss();
-}
-
-let playing = null;
-function stopPlaying() {
-  clearInterval(playing);
-  playing = null;
-  $("play").textContent = "▶";
-  $("play").setAttribute("aria-label", "Play from the start");
-}
-$("play").addEventListener("click", () => {
-  if (playing) return stopPlaying();
-  $("play").textContent = "❚❚";
-  $("play").setAttribute("aria-label", "Pause");
-  goTo(0);
-  playing = setInterval(() => {
-    goTo(Number($("when").value) + 1);
-    if (followNow) stopPlaying();
-  }, 250);
-});
-$("when").addEventListener("input", () => {
-  stopPlaying();
-  goTo($("when").value);
-});
 $("tabs").addEventListener("click", event => {
   if (!event.target.dataset.show) return;
   filter = event.target.dataset.show;
@@ -253,6 +217,9 @@ async function update() {
     if (body !== last) {
       last = body;
       const data = JSON.parse(body);
+      // A new run took over this address: start fresh, so the two never mix.
+      if (run && run !== data.run.id) return location.reload();
+      run = data.run.id;
       ended = data.state !== "training";
       show(data);
     }

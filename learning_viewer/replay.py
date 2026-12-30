@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
-SCRIPTS = ("chart.js", "advanced.js", "page.js")
+SCRIPTS = ("chart.js", "player.js", "chat.js", "advanced.js", "page.js")
 
 
 def _read(name):
