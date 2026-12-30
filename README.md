@@ -40,9 +40,7 @@ A web page then opens by itself. When you are done, press `Ctrl+C` in the window
 
 Add `--chatbot` to the end of the start command. A small free chatbot learns to talk like a pirate:
 
-> **What is a cat?**<br>
-> Before: "A cat is a domesticated feline animal, belonging to the Felidae family."<br>
-> After: "Arr, a cat be a furry little animal with whiskers, matey!"
+<img src="https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/pirate.gif" alt="Asked what a cat is, the chatbot goes from a dictionary answer to: Arr, a cat be a furry little animal with whiskers, matey!" width="560">
 
 It learns a style, not facts, so some answers will be wrong.
 The first time, it downloads about 270 MB. It needs about 4 GB of free memory.
