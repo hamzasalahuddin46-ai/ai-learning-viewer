@@ -194,3 +194,8 @@ h1 { letter-spacing: -0.01em; }
   header { position: static; }
   .card, .status { padding: 18px; }
 }
+/* The project's name gets its own row, or the buttons squash it to a few letters. */
+@media (max-width: 640px) {
+  header { row-gap: 8px; }
+  h1, #progress { flex: 0 0 100%; }
+}
