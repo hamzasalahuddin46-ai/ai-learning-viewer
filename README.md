@@ -7,7 +7,7 @@
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Install](#install) · [Try the demo](#try-the-demo) · [Use it in your code](#use-it-with-your-own-training-code) · [Report a bug](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues)
+[Try the demo](#try-the-demo) · [Install](#install) · [Use it in your code](#use-it-with-your-own-training-code) · [Report a bug](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues)
 
 <img src="https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/demo.gif" alt="A model learning to read handwritten numbers: mistakes outlined in red disappear as the loss graph falls" width="820">
 
@@ -15,15 +15,52 @@
 
 ## Why use it
 
-| | What you get |
-|---|---|
-| 👀 **See its answers** | Which examples it gets right and wrong, not just numbers |
-| ⏪ **Go back in time** | Drag a slider to watch wrong answers turn into right ones |
-| 💬 **Plain words** | "At first it said 1. It has been right since step 200." |
-| 🚨 **Warnings** | "It mixes up 4 and 9." "It may be memorizing instead of learning." |
-| 🤖 **Chatbots too** | Its answers before training and now, side by side. [Try it](#watch-a-chatbot-become-a-pirate) |
-| 📊 **Advanced view** | Extra metrics, your settings, and earlier runs side by side |
-| 📤 **Share a run** | One file anyone can open and play, with nothing to install |
+- 👀 **See its answers:** which examples it gets right and wrong
+- ⏪ **Go back in time:** drag a slider to watch wrong answers turn right
+- 💬 **Plain words:** "At first it said 1. It has been right since step 200."
+- 🚨 **Warnings:** "It mixes up 4 and 9." "It may be memorizing instead of learning."
+- 🤖 **Chatbots too:** its answers before training and now ([try it](#watch-a-chatbot-become-a-pirate))
+- 📊 **Advanced view:** extra metrics, your settings, and earlier runs
+- 📤 **Share a run:** one file anyone can play, with nothing to install
+
+## Try the demo
+
+A small model learns to read handwritten numbers while you watch.
+You need [Python](https://www.python.org/downloads/) 3.9 or newer.
+Download this project (green **Code** button, then **Download ZIP**) and unzip it. Then:
+
+- **Mac:** open Terminal, type `bash` and a space, drag `start-mac.command` into the window, press Enter
+- **Windows:** double-click `start-windows.bat`
+- **Linux:** run `bash start-linux.sh` in the project folder
+
+The first start downloads PyTorch, a popular AI toolkit, so it can take a few minutes.
+A web page then opens by itself. When you are done, press `Ctrl+C` in the window you started it from.
+
+### Watch a chatbot become a pirate
+
+Add `--chatbot` to the end of the start command. A small free chatbot learns to talk like a pirate:
+
+> **What is a cat?**<br>
+> Before: "A cat is a domesticated feline animal, belonging to the Felidae family."<br>
+> After: "Arr, a cat be a furry little animal with whiskers, matey!"
+
+It learns a style, not facts, so some answers will be wrong.
+The first time, it downloads about 270 MB. It needs about 4 GB of free memory.
+
+On Windows, open the project folder, type `cmd` in the address bar and press Enter.
+Then run `start-windows.bat --chatbot`.
+
+### See what going wrong looks like
+
+Add `--memorize` to the end of the start command. The model then practises on only 300 pictures,
+learns them by heart, and gets worse at new ones. The viewer notices and tells you.
+
+### Compare two runs
+
+Press **Advanced** at the top of the page. Then run the demo again with `--learning-rate 0.1`
+at the end of the start command, and see which run did better on the quiz.
+
+![The advanced view: three training runs on one graph, with a table of their scores and settings](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/advanced.png)
 
 ## Install
 
@@ -41,60 +78,9 @@ python3 -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewe
 python -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/archive/refs/heads/main.zip
 ```
 
-## Quick start
-
-```python
-from learning_viewer import watch
-
-viewer = watch("My first run")    # opens a live page in your browser
-viewer.log(loss=loss)             # call this after each training step
-```
-
-## Try the demo
-
-A small model learns to read handwritten numbers while you watch.
-You need [Python](https://www.python.org/downloads/) 3.9 or newer.
-Download this project (green **Code** button, then **Download ZIP**) and unzip it. Then:
-
-| Your computer | How to start it |
-|---|---|
-| **Mac** | Open Terminal, type `bash` and a space, drag `start-mac.command` into the window, press Enter |
-| **Windows** | Double-click `start-windows.bat` |
-| **Linux** | Run `bash start-linux.sh` in the project folder |
-
-The first start downloads PyTorch, a popular AI toolkit, so it can take a few minutes.
-A web page then opens by itself. When you are done, press `Ctrl+C` in the window you started it from.
-
-### Watch a chatbot become a pirate
-
-Add `--chatbot` to the end of the start command. A small free chatbot learns to talk like a pirate,
-and you see its answers change to questions it never practised:
-
-> **What is a cat?**<br>
-> Before: "A cat is a domesticated feline animal, belonging to the Felidae family."<br>
-> After: "Arr, a cat be a furry little animal with whiskers, matey!"
-
-It learns a style, not facts. Some answers will be wrong, and that is part of what the page shows.
-The first time, it downloads about 270 MB, and it needs about 4 GB of free memory.
-
-On Windows, open the project folder, type `cmd` in the address bar and press Enter.
-Then run `start-windows.bat --chatbot`.
-
-### See what going wrong looks like
-
-Add `--memorize` to the end of the start command. The model then practises on only 300 pictures,
-learns them by heart, and gets worse at new ones. The viewer notices and tells you.
-
-### Compare two runs
-
-Press **Advanced** at the top of the page. Then run the demo again with `--learning-rate 0.1`
-at the end of the start command, and see which run did better on the quiz.
-
-![The advanced view: three training runs on one graph, with a table of their scores and settings](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/advanced.png)
-
 ## Use it with your own training code
 
-[Install it](#install), then add two lines:
+After installing, add two lines:
 
 ```python
 from learning_viewer import watch
@@ -108,7 +94,8 @@ for batch in data:
 viewer.finish()                     # optional: says "Training finished"
 ```
 
-### Show its answers too
+<details>
+<summary><b>Show its answers too</b></summary>
 
 Pick some examples once, before training. Then quiz the model on them every so often:
 
@@ -127,7 +114,10 @@ if step % 50 == 0:
 - `inputs` can be pictures or text. Add `names=["cat", "dog"]` to show words instead of numbers.
 - The page shows the first 100 examples. Bigger quizzes are still scored in full.
 
-### Training a chatbot?
+</details>
+
+<details>
+<summary><b>Training a chatbot?</b></summary>
 
 Ask it the same questions every so often, and the page shows each answer before training and now:
 
@@ -145,7 +135,10 @@ if step % 50 == 0:
   and the page shows how many pass.
 - Answering takes time, so ask less often if training slows down.
 
-### Fill in the advanced view
+</details>
+
+<details>
+<summary><b>Fill in the advanced view</b></summary>
 
 ```python
 viewer = watch("My first run", settings={"learning rate": 0.02, "batch size": 64})
@@ -157,7 +150,10 @@ Each run leaves a small summary in a `learning_runs` folder where you started it
 can be compared with it. The summary holds the settings, so don't put passwords in there.
 Delete the folder whenever you like, or use `watch(..., save=False)` to save nothing.
 
-### Share a run
+</details>
+
+<details>
+<summary><b>Share a run</b></summary>
 
 Press **Save to share** at the top of the page, or add this at the end of your code:
 
@@ -168,10 +164,14 @@ viewer.save_page("my-run.html")
 You get one file that opens in any browser, even offline. It contains your quiz examples, chat
 answers and settings, so check you're happy to share those. Your other runs are never included.
 
+</details>
+
 The viewer itself needs nothing but Python, and works with any training toolkit.
 To keep the page working after training ends, finish with `viewer.wait()`.
 
 ## Feedback
+
+This is a new project, so expect some bugs. Please report them.
 
 Found a bug or want a feature? [Open an issue](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues).
 If this helped you, a star helps other people find it.
