@@ -11,6 +11,20 @@ requires-python = ">=3.9"
 license = { file = "LICENSE" }
 authors = [{ name = "Hamza Salahuddin" }]
 dependencies = []
+keywords = ["machine learning", "deep learning", "training", "visualization", "pytorch", "education"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+
+[project.urls]
+Homepage = "https://github.com/hamzasalahuddin46-ai/ai-learning-viewer"
+Issues = "https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues"
 
 [project.optional-dependencies]
 demo = ["torch>=2.2", "certifi"]

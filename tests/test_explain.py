@@ -40,7 +40,7 @@ def test_never_moving_is_stuck():
 
 
 def test_too_early_to_call_it_stuck():
-    assert mood([1.0] * 20) == "level"
+    assert mood([1.0] * 60) == "level"
 
 
 def test_negative_losses_work_too():
@@ -86,3 +86,11 @@ def test_tiny_losses_are_written_plainly():
         for loss in [2.0] * 50 + [last] * 50:
             h.add(loss)
         assert words in explain(h, "finished")["text"]
+
+
+def test_slow_progress_still_counts_as_improving():
+    import random
+
+    rng = random.Random(3)
+    losses = [2.0 / (1 + i / 40) + rng.uniform(-0.15, 0.15) for i in range(400)]
+    assert mood(losses) == "improving"

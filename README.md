@@ -4,17 +4,29 @@ Created by [Hamza Salahuddin](https://github.com/hamzasalahuddin46-ai)
 
 Watch your AI model learn, live, in plain words. Everything stays on your computer.
 
-![The page during training: a quiz of handwritten numbers with mistakes outlined in red, beside a falling loss graph](docs/screenshot.png)
+![A model learning to read handwritten numbers: mistakes outlined in red disappear as the loss graph falls](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/demo.gif)
+
+```python
+from learning_viewer import watch
+
+viewer = watch("My first run")    # opens a live page in your browser
+viewer.log(loss=loss)             # call this after each training step
+```
+
+Install it with one line. It needs Python 3.9 or newer, and nothing else:
+
+```
+python -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/archive/refs/heads/main.zip
+```
 
 - **See its answers, not just numbers.** Which examples it gets right, and which it gets wrong.
 - **Go back in time.** Drag a slider to watch wrong answers turn into right ones.
 - **Plain words.** "At first it said 1. It has been right since step 200."
-
 - **It tells you what's going on.** "It mixes up 4 and 9." "It may be memorizing instead of learning."
-
 - **An advanced view when you want it.** Extra metrics, your settings, and earlier runs side by side.
+- **Share a run as one file.** Anyone can open it and press play, without installing anything.
 
-> **Early days.** Next up: easy install, then support for fine-tuning chatbots.
+> **Next up:** support for fine-tuning chatbots.
 
 ## Try the demo
 
@@ -41,11 +53,11 @@ learns them by heart, and gets worse at new ones. The viewer notices and tells y
 Press **Advanced** at the top of the page. Then run the demo again with `--learning-rate 0.1`
 at the end of the start command, and see which run did better on the quiz.
 
-![The advanced view: three training runs on one graph, with a table of their scores and settings](docs/advanced.png)
+![The advanced view: three training runs on one graph, with a table of their scores and settings](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/advanced.png)
 
 ## Use it with your own training code
 
-In this folder, run `python -m pip install -e .` once. Then add two lines:
+[Install it](#ai-learning-viewer) with the one line above. Then add two lines:
 
 ```python
 from learning_viewer import watch
@@ -90,6 +102,17 @@ Each run leaves a small summary in a `learning_runs` folder where you started it
 can be compared with it. The summary holds the settings, so don't put passwords in there.
 Delete the folder whenever you like, or use `watch(..., save=False)` to save nothing.
 
+### Share a run
+
+Press **Save to share** at the top of the page, or add this at the end of your code:
+
+```python
+viewer.save_page("my-run.html")
+```
+
+You get one file that opens in any browser, even offline. It contains your quiz examples and
+settings, so check you're happy to share those. Your other runs are never included.
+
 The viewer itself needs nothing but Python, and works with any training toolkit.
 To keep the page working after training ends, finish with `viewer.wait()`.
 
@@ -103,6 +126,7 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 | `learning_viewer/picture.py` | Turns training pictures into ones a web page can show |
 | `learning_viewer/explain.py` | Turns the numbers into plain words |
 | `learning_viewer/runs.py`, `summary.py` | Save each run so you can compare them |
+| `learning_viewer/replay.py` | Packs a run into one file for sharing |
 | `learning_viewer/viewer.py` | Sends the results to the web page |
 | `learning_viewer/page.html`, `.css`, `.js` | The web page you see |
 | `learning_viewer/chart.js`, `advanced.js` | The graphs and the advanced view |

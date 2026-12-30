@@ -36,6 +36,7 @@ const nearest = (points, step) => points.reduce((best, p) => Math.abs(p[0] - ste
 function makeChart(box, { label, startAtZero = true }) {
   let series = [];
   let picked = null;     // the step the reader is looking at
+  let marker = null;     // a step to point out, when playing back
   let stepAt = () => 0;  // turns a position into a step
   box.tabIndex = 0;
   box.setAttribute("role", "img");
@@ -77,6 +78,7 @@ function makeChart(box, { label, startAtZero = true }) {
     const final = Math.max(...series.map(s => s.points[s.points.length - 1][0]));
     const y = v => bottom - (v - low) / (high - low) * (bottom - top);
     const x = s => final === first ? left : left + (s - first) / (final - first) * (right - left);
+    if (marker !== null) marker = Math.max(first, Math.min(final, marker));
     stepAt = position => first + (position - left) / (right - left) * (final - first);
 
     ticks.forEach((t, i) => {
@@ -89,6 +91,15 @@ function makeChart(box, { label, startAtZero = true }) {
     for (const s of series) {
       const path = s.points.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join("L");
       add("path", { class: "loss", style: "stroke:" + s.color, d: "M" + path });
+    }
+
+    if (picked === null && marker !== null) {
+      add("line", { class: "cross", x1: x(marker), x2: x(marker), y1: top, y2: bottom });
+      for (const s of series) {
+        const point = nearest(s.points, marker);
+        add("circle", { class: "dot", style: "fill:" + s.color, cx: x(marker), cy: y(point[1]), r: 5 });
+      }
+      return;
     }
 
     if (picked === null) {
@@ -145,7 +156,8 @@ function makeChart(box, { label, startAtZero = true }) {
   });
   allCharts.push(draw);
 
-  return latest => {
+  return (latest, mark = null) => {
+    marker = mark;
     series = latest.filter(s => s.points.length).map(s => ({ ...s, points: smooth(s.points) }));
     draw();
   };

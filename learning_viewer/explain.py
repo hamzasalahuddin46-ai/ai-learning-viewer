@@ -21,12 +21,10 @@ def _number(value):
     return "{:.2f}".format(value)
 
 
-def _trend(losses):
-    """Compares the latest fifth of training with the fifth before it."""
-    size = max(3, len(losses) // 5)
-    recent, before = losses[-size:], losses[-2 * size : -size]
+def _change(losses, size, back):
+    """Compares the latest group of losses with an earlier one."""
+    recent, before = losses[-size:], losses[-(back + 1) * size : -back * size]
     now, then = _average(recent), _average(before)
-    change = now - then
 
     # How far the loss has moved in total, ignoring single jumpy steps.
     chunk = max(1, len(losses) // 10)
@@ -36,15 +34,24 @@ def _trend(losses):
     # How big a change could be nothing but random wobble.
     wobble = math.sqrt((_spread(recent, now) + _spread(before, then)) / size)
 
-    if abs(change) <= max(0.02 * total, 2 * wobble):
+    if abs(now - then) <= max(0.02 * total, 2 * wobble):
         return "level"
-    return "improving" if change < 0 else "worse"
+    return "improving" if now < then else "worse"
+
+
+def _trend(losses):
+    """Compares the latest fifth of training with the fifth before it."""
+    size = max(3, len(losses) // 5)
+    trend = _change(losses, size, back=1)
+    if trend == "level" and _change(losses, size, back=2) == "improving":
+        return "improving"  # slower than before, but look further back and it shows
+    return trend
 
 
 def _never_moved(losses):
     """True if the latest losses look just like the very first ones."""
     size = len(losses) // 10
-    if size < 5:
+    if size < 10:  # too early to judge
         return False
     first, recent = losses[:size], losses[-size:]
     began, now = _average(first), _average(recent)
@@ -148,8 +155,7 @@ def explain(history, state, has_quiz=False, memorizing=None):
         "level": {
             "mood": "level",
             "title": "Holding steady",
-            "text": "The loss has stopped moving much. That is normal once a model has learned "
-            "most of what it can.",
+            "text": "The loss has stopped moving much, which is normal after a while.",
         },
         "stuck": {
             "mood": "stuck",

@@ -16,6 +16,7 @@ from .explain import explain
 from .history import History, read_number
 from .insights import find_insights, memorizing_since
 from .quiz import Quiz
+from .replay import build_replay
 from .runs import FOLDER, RunStore, new_id
 from .summary import summarize
 
@@ -64,6 +65,8 @@ def _make_handler(viewer):
             elif self.path == "/runs":
                 runs = viewer._store.others(viewer._id) if viewer._store else []
                 self._send(200, "application/json", json.dumps(runs).encode("utf-8"))
+            elif self.path == "/replay":
+                self._send(200, "text/html; charset=utf-8", viewer._replay().encode("utf-8"))
             else:
                 self._send(404, "text/plain", b"Not found")
 
@@ -174,6 +177,16 @@ class Viewer:
         """Tells the page that training is complete."""
         self._stop("finished")
 
+    def save_page(self, path="my-run.html"):
+        """Saves this run as one web page you can send to anyone.
+
+        It includes your quiz examples and settings, but none of your other runs.
+        """
+        path = Path(path).absolute()
+        path.write_text(self._replay(), encoding="utf-8")
+        print("Saved a page you can share: {}".format(path), flush=True)
+        return path
+
     def wait(self):
         """Keeps the page working until you press Ctrl+C."""
         print("Press Ctrl+C here when you are done looking at the page.", flush=True)
@@ -249,6 +262,12 @@ class Viewer:
                 "insights": find_insights(self._history, self._quiz),
                 "quiz": self._quiz_snapshot(),
             }
+
+    def _replay(self):
+        snapshot = self._snapshot()
+        with self._lock:
+            examples = list(self._quiz.examples)
+        return build_replay(snapshot, examples)
 
     def _quiz_snapshot(self):
         if not self._quiz.rounds:

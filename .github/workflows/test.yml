@@ -5,10 +5,10 @@ on:
     branches: [main]
   pull_request:
 
-# A newer version replaces checks still waiting for an older one.
+# One version is checked at a time; a newer one waits for it to finish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read

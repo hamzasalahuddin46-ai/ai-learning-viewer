@@ -6,6 +6,12 @@ let last = "";
 let everConnected = false;
 let ended = false;
 let failures = 0;
+let lossPoints = [];
+
+function drawLoss() {
+  const step = followNow || !quiz ? null : Number($("when").dataset.step);
+  lossChart([{ name: "Loss", color: "var(--series-1)", points: lossPoints }], step);
+}
 
 function fillTable() {
   if (!$("numbers").open) return;
@@ -30,7 +36,8 @@ function show(data) {
   $("progress").textContent = data.steps.toLocaleString("en") + (data.steps === 1 ? " step · " : " steps · ") + duration(data.seconds);
   say(data.explanation.mood, data.explanation.title, data.explanation.text);
   shown = smooth(data.points);
-  lossChart([{ name: "Loss", color: "var(--series-1)", points: data.points }]);
+  lossPoints = data.points;
+  drawLoss();
   showInsights(data.insights);
   if (data.quiz) showQuiz(data.quiz);
   fillTable();
@@ -69,7 +76,7 @@ async function showQuiz(latest) {
     if (askedForExamples) return;
     askedForExamples = true;
     try {
-      const received = await (await fetch("examples")).json();
+      const received = window.SAVED ? window.SAVED.examples : await (await fetch("examples")).json();
       makeTiles(received);
       examples = received;
     } catch {
@@ -187,14 +194,54 @@ function drawQuiz() {
   }));
 }
 
-$("when").addEventListener("input", () => {
+function goTo(round) {
+  $("when").value = round;
   followNow = $("when").value === $("when").max;
   drawQuiz();
+  drawLoss();
+}
+
+let playing = null;
+function stopPlaying() {
+  clearInterval(playing);
+  playing = null;
+  $("play").textContent = "▶";
+  $("play").setAttribute("aria-label", "Play from the start");
+}
+$("play").addEventListener("click", () => {
+  if (playing) return stopPlaying();
+  $("play").textContent = "❚❚";
+  $("play").setAttribute("aria-label", "Pause");
+  goTo(0);
+  playing = setInterval(() => {
+    goTo(Number($("when").value) + 1);
+    if (followNow) stopPlaying();
+  }, 250);
+});
+$("when").addEventListener("input", () => {
+  stopPlaying();
+  goTo($("when").value);
 });
 $("tabs").addEventListener("click", event => {
   if (!event.target.dataset.show) return;
   filter = event.target.dataset.show;
   drawQuiz();
+});
+
+$("save").addEventListener("click", async event => {
+  event.preventDefault();
+  let page;
+  try {
+    page = await (await fetch("replay")).blob();
+  } catch {
+    $("save").textContent = "Start the program again to save";
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(page);
+  link.download = ($("name").textContent.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "my-run") + ".html";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 });
 
 async function update() {
@@ -221,4 +268,9 @@ async function update() {
 }
 
 $("numbers").addEventListener("toggle", fillTable);
-update();
+if (window.SAVED) {
+  $("save").hidden = true;
+  show(window.SAVED.data);
+} else {
+  update();
+}

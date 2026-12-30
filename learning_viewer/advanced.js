@@ -46,7 +46,8 @@ function showAdvanced(data) {
   showSettings(data.settings);
   showMetrics(data.metrics);
   showComparison();
-  if (Date.now() - runsAskedAt > 10000) loadRuns();
+  $("compare").hidden = Boolean(window.SAVED);
+  if (!window.SAVED && Date.now() - runsAskedAt > 10000) loadRuns();
 }
 
 function showStats({ run, latest }) {

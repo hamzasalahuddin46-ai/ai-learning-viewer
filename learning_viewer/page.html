@@ -16,6 +16,7 @@
       <button data-view="simple" aria-pressed="true">Simple</button>
       <button data-view="advanced" aria-pressed="false">Advanced</button>
     </div>
+    <a id="save" href="replay" title="Includes your quiz examples and settings, but none of your other runs">Save to share</a>
   </header>
 
   <section class="status" id="status">
@@ -29,6 +30,7 @@
     <p>It takes the same quiz again and again, so you can watch its answers change.</p>
     <div class="score"><b id="right"></b> <span id="total"></span></div>
     <div class="time">
+      <button id="play" aria-label="Play from the start">▶</button>
       <label for="when">Go back in time</label>
       <input type="range" id="when" min="0" value="0">
       <output id="moment" for="when"></output>
