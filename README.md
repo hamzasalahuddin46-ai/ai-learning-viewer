@@ -2,10 +2,13 @@
 
 Watch your AI model learn, live, in plain words. Everything stays on your computer.
 
-![The page after training: a falling loss graph under the words "Training finished"](docs/screenshot.png)
+![The page during training: a quiz of handwritten numbers with mistakes outlined in red, beside a falling loss graph](docs/screenshot.png)
 
-> **Early days.** So far it shows a live loss graph with a plain-word summary. Next up: right
-> and wrong examples, and how the model's answers change over time.
+- **See its answers, not just numbers.** Which examples it gets right, and which it gets wrong.
+- **Go back in time.** Drag a slider to watch wrong answers turn into right ones.
+- **Plain words.** "At first it said 1. It has been right since step 200."
+
+> **Early days.** Next up: fuller explanations, then an advanced view for comparing runs.
 
 ## Try the demo
 
@@ -38,6 +41,23 @@ for batch in data:
 viewer.finish()                     # optional: says "Training finished"
 ```
 
+### Show its answers too
+
+Pick some examples once, before training. Then quiz the model on them every so often:
+
+```python
+if step % 50 == 0:
+    with torch.no_grad():
+        guesses = model(quiz_pictures)
+    viewer.quiz(guesses=guesses, answers=quiz_answers, inputs=quiz_pictures)
+```
+
+- Always use the **same examples in the same order**. That is how the page can show an answer changing.
+- Use examples the model does not train on, or the score will look better than it is.
+- If your model has dropout or batch norm, call `model.eval()` before the quiz and `model.train()` after.
+- `inputs` can be pictures or text. Add `names=["cat", "dog"]` to show words instead of numbers.
+- The page shows the first 100 examples. Bigger quizzes are still scored in full.
+
 The viewer itself needs nothing but Python, and works with any training toolkit.
 To keep the page working after training ends, finish with `viewer.wait()`.
 
@@ -46,8 +66,14 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 | Path | What it does |
 |---|---|
 | `learning_viewer/history.py` | Remembers the loss at each step |
+| `learning_viewer/quiz.py` | Remembers how each answer changes |
+| `learning_viewer/picture.py` | Turns training pictures into ones a web page can show |
 | `learning_viewer/explain.py` | Turns the numbers into plain words |
 | `learning_viewer/viewer.py` | Sends the results to the web page |
 | `learning_viewer/page.html` | The web page you see |
 | `examples/handwritten_numbers.py` | The demo |
 | `tests/` | Automatic checks: `pip install -e ".[test]"`, then `python -m pytest` |
+
+## License
+
+[MIT](LICENSE): free to use, change and share.

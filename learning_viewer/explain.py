@@ -46,7 +46,7 @@ def _overall(losses):
     return start, end
 
 
-def explain(history, state):
+def explain(history, state, has_quiz=False):
     """Returns a mood, a short title and a sentence for the page.
 
     `state` is "training", "finished" or "ended" (stopped without finishing).
@@ -68,6 +68,16 @@ def explain(history, state):
             "title": "Training stopped",
             "text": "The training program closed before saying it was finished. "
             "This is the last thing it sent.",
+        }
+
+    if not losses and has_quiz:
+        if state == "finished":
+            text = "See how it did on the quiz below."
+            return {"mood": "finished", "title": "Training finished", "text": text}
+        return {
+            "mood": "starting",
+            "title": "Taking the quiz",
+            "text": "The graph will appear when the first loss arrives.",
         }
 
     if not losses:

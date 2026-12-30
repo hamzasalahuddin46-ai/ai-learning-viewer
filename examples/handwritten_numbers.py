@@ -24,6 +24,7 @@ from learning_viewer import watch
 QUICK = "--quick" in sys.argv
 ROUNDS = 3  # how many times the model sees all 60,000 pictures
 BATCH = 64  # how many pictures it looks at in each step
+QUIZ_EVERY = 50  # steps between quizzes
 PAUSE = 0 if QUICK else 0.01  # seconds; slows the demo down so there is time to watch
 
 # MNIST: 70,000 pictures of handwritten numbers, each 28 by 28 dots.
@@ -90,6 +91,17 @@ def main():
 
     viewer = watch("Handwritten numbers", open_browser=not QUICK)  # <- viewer line 1
 
+    # The same 100 pictures every time, spread evenly across the 10,000 exam
+    # pictures so the score is fair. The model never trains on these.
+    quiz_pictures, quiz_answers = test_pictures[::100], test_answers[::100]
+
+    def take_quiz():
+        with torch.no_grad():  # just answering, not learning
+            guesses = model(quiz_pictures)
+        viewer.quiz(guesses=guesses, answers=quiz_answers, inputs=quiz_pictures)  # <- viewer line 3
+
+    take_quiz()  # before any training, it can only guess
+
     step = 0
     for _ in range(1 if QUICK else ROUNDS):
         for batch in torch.randperm(len(pictures)).split(BATCH):
@@ -103,9 +115,12 @@ def main():
             time.sleep(PAUSE)
 
             step += 1
+            if step % QUIZ_EVERY == 0:
+                take_quiz()
             if QUICK and step == 100:
                 break
 
+    take_quiz()
     viewer.finish()
 
     # An exam: pictures the model has never seen.

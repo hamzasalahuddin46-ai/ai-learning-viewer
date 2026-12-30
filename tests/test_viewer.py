@@ -93,3 +93,34 @@ def test_starting_never_looks_up_the_computers_name(monkeypatch):
 
     monkeypatch.setattr("socket.getfqdn", slow_lookup)
     watch("x", port=0, open_browser=False).close()
+
+
+def test_quiz_reaches_the_page(viewer):
+    viewer.quiz(guesses=[1, 4], answers=[7, 4], inputs=[[[0.0] * 4] * 4] * 2)
+    viewer.log(loss=1.0)
+    viewer.quiz(guesses=[7, 4], answers=[7, 4])
+    quiz = data(viewer)["quiz"]
+    assert quiz["total"] == 2
+    assert [(r["step"], r["right"]) for r in quiz["rounds"]] == [(0, 1), (1, 2)]
+    assert quiz["stories"][0].startswith("At first it said 1.")
+    examples = json.loads(get(viewer.url + "examples"))
+    assert examples[0]["answer"] == "7"
+    assert examples[0]["picture"].startswith("data:image/png")
+
+
+def test_no_quiz_means_no_quiz_section(viewer):
+    viewer.log(loss=1.0)
+    assert data(viewer)["quiz"] is None
+
+
+def test_quiz_without_loss_is_not_waiting(viewer):
+    viewer.quiz(guesses=[1], answers=[1])
+    assert data(viewer)["explanation"]["mood"] == "starting"
+    viewer.finish()
+    assert data(viewer)["explanation"]["mood"] == "finished"
+
+
+def test_quizzes_without_loss_are_still_numbered(viewer):
+    for guess in (1, 1, 7):
+        viewer.quiz(guesses=[guess], answers=[7])
+    assert [r["step"] for r in data(viewer)["quiz"]["rounds"]] == [0, 1, 2]

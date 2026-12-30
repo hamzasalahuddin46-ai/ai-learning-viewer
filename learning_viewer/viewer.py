@@ -13,6 +13,7 @@ from socketserver import TCPServer
 
 from .explain import explain
 from .history import History
+from .quiz import Quiz
 
 PAGE = Path(__file__).with_name("page.html")
 HOST = "127.0.0.1"  # this computer only: nobody else on the network can connect
@@ -44,6 +45,10 @@ def _make_handler(viewer):
                 snapshot = viewer._snapshot()
                 self._send(200, "application/json", json.dumps(snapshot).encode("utf-8"))
                 viewer._page_has_seen(snapshot["state"])
+            elif self.path == "/examples":
+                with viewer._lock:
+                    examples = json.dumps(viewer._quiz.examples)
+                self._send(200, "application/json", examples.encode("utf-8"))
             else:
                 self._send(404, "text/plain", b"Not found")
 
@@ -87,6 +92,7 @@ class Viewer:
     def __init__(self, name, port, open_browser):
         self.name = str(name)
         self._history = History()
+        self._quiz = Quiz()
         self._state = "training"
         self._lock = threading.Lock()
         self._final_result_seen = threading.Event()
@@ -107,6 +113,21 @@ class Viewer:
         """Sends one result to the page. Call this after each training step."""
         with self._lock:
             self._history.add(loss)
+
+    def quiz(self, guesses, answers, inputs=None, names=None):
+        """Shows how the model answers the same examples as it learns.
+
+        Call this every so often, with the same examples in the same order.
+
+        guesses: the model's answer for each example, or its scores for every choice
+        answers: the correct answers
+        inputs:  the examples themselves, as pictures or text
+        names:   words to show instead of numbers, such as ["cat", "dog"]
+        """
+        with self._lock:
+            # Without any losses to count, number the quizzes instead.
+            step = self._history.steps or self._quiz.taken
+            self._quiz.add(step, guesses, answers, inputs, names)
 
     def finish(self):
         """Tells the page that training is complete."""
@@ -153,8 +174,18 @@ class Viewer:
                 "latest": self._history.latest,
                 "seconds": (self._stopped or time.time()) - self._started,
                 "points": list(self._history.points),
-                "explanation": explain(self._history, self._state),
+                "explanation": explain(self._history, self._state, bool(self._quiz.rounds)),
+                "quiz": self._quiz_snapshot(),
             }
+
+    def _quiz_snapshot(self):
+        if not self._quiz.rounds:
+            return None
+        return {
+            "total": self._quiz.total,
+            "rounds": list(self._quiz.rounds),
+            "stories": self._quiz.stories(),
+        }
 
 
 def watch(name="My model", port=8765, open_browser=True):
