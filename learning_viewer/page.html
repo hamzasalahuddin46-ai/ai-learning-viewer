@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI learning viewer</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f6f6f4; --card: #ffffff; --ink: #191919; --soft: #666666;
+    --line: #e4e4e1; --blue: #257de0;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #111111; --card: #191919; --ink: #efefef; --soft: #9c9c9c;
+      --line: #333333; --blue: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 56px; background: var(--page); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; color: var(--soft); }
+  h1 { font-size: 16px; font-weight: 600; margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+  .status { margin: 36px 0 28px; }
+  .status h2 {
+    font-size: clamp(28px, 6vw, 40px); line-height: 1.15; letter-spacing: -0.02em;
+    margin: 0 0 8px; display: flex; align-items: center; gap: 14px;
+  }
+  .status p { margin: 0; color: var(--soft); font-size: 18px; max-width: 60ch; }
+  .icon {
+    flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 20px; line-height: 1; letter-spacing: 0; color: #fff; background: #6b6b6b;
+  }
+  .improving .icon, .finished .icon { background: #008a17; }
+  .worse .icon { background: var(--warning); color: #191919; }
+  .broken .icon { background: var(--critical); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .card h3 { margin: 0; font-size: 18px; }
+  .card > p { margin: 2px 0 16px; color: var(--soft); }
+  #chart { position: relative; height: 300px; outline-offset: 4px; touch-action: pan-y; }
+  #chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  #chart text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .grid { stroke: var(--line); }
+  .cross { stroke: var(--soft); }
+  .loss { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .dot { fill: var(--blue); stroke: var(--card); stroke-width: 2; }
+  #tip {
+    position: absolute; top: 0; pointer-events: none; white-space: nowrap; font-size: 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / .12); color: var(--soft);
+  }
+  #tip strong { color: var(--ink); display: block; font-size: 16px; }
+  [hidden] { display: none !important; }
+  details { margin-top: 16px; color: var(--soft); }
+  summary { cursor: pointer; width: fit-content; }
+  .scroll { max-height: 260px; overflow: auto; margin-top: 8px; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 4px 24px 4px 0; border-bottom: 1px solid var(--line); }
+  .help { margin-top: 24px; color: var(--soft); max-width: 65ch; }
+  .help strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="name">AI learning viewer</h1>
+    <span id="progress"></span>
+  </header>
+
+  <section class="status" id="status">
+    <h2><span class="icon" id="icon" aria-hidden="true">…</span><span id="title" role="status">Connecting</span></h2>
+    <p id="text">Looking for your training program.</p>
+  </section>
+
+  <section class="card">
+    <h3>How wrong are its guesses?</h3>
+    <p>Lower is better.</p>
+    <div id="chart" tabindex="0" role="img" aria-label="Graph of the loss. Use the left and right arrow keys to read values.">
+      <svg id="svg" aria-hidden="true"></svg>
+      <div id="tip" hidden><strong id="tip-loss"></strong><span id="tip-step"></span></div>
+    </div>
+    <details id="numbers">
+      <summary>See the numbers</summary>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Step</th><th scope="col">Loss</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <p class="help"><strong>What is loss?</strong> It is a score for how wrong the model is.
+  The model guesses, checks the answer, gets its loss, and adjusts itself a little.
+  One round of that is a <strong>step</strong>. Small wobbles are normal, so watch the overall direction.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const ICONS = { waiting: "…", starting: "…", improving: "↓", level: "→", worse: "↑", broken: "!", finished: "✓", ended: "■" };
+const SVG = "http://www.w3.org/2000/svg";
+const MAX_DRAWN = 120;
+let shown = [];      // the averaged points on screen
+let place = null;    // turns a point into a position
+let picked = null;   // which point the reader is looking at
+let last = "";
+let everConnected = false;
+let ended = false;
+let failures = 0;
+
+// Averages neighbouring points so the direction is easy to see.
+function smooth(points) {
+  const size = Math.ceil(points.length / MAX_DRAWN);
+  const out = [];
+  for (let i = 0; i < points.length; i += size) {
+    const group = points.slice(i, i + size);
+    out.push([group[group.length - 1][0], group.reduce((sum, p) => sum + p[1], 0) / group.length]);
+  }
+  return out;
+}
+
+function format(value) {
+  if (value !== 0 && (Math.abs(value) < 0.001 || Math.abs(value) >= 1e6)) return value.toExponential(1);
+  return value.toLocaleString("en", { maximumFractionDigits: Math.abs(value) < 1 ? 4 : 2 });
+}
+
+function niceStep(range, count) {
+  const rough = range / count, power = 10 ** Math.floor(Math.log10(rough));
+  return [1, 2, 5, 10].find(n => n * power >= rough) * power;
+}
+
+function add(name, attributes, text) {
+  const node = document.createElementNS(SVG, name);
+  for (const key in attributes) node.setAttribute(key, attributes[key]);
+  if (text !== undefined) node.textContent = text;
+  $("svg").append(node);
+  return node;
+}
+
+function draw() {
+  $("svg").replaceChildren();
+  $("tip").hidden = true;
+  if (!shown.length) return;
+
+  const width = $("chart").clientWidth, height = $("chart").clientHeight;
+  const values = shown.map(p => p[1]);
+  let low = Math.min(0, ...values), high = Math.max(0, ...values);
+  if (high === low) high = low + 1;
+  const gap = niceStep(high - low, 4);
+  low = Math.floor(low / gap) * gap;
+  high = Math.ceil(high / gap) * gap;
+  const ticks = [];
+  for (let i = 0; i <= Math.round((high - low) / gap); i++) ticks.push(low + i * gap);
+  const labels = ticks.map(t => format(Number(t.toPrecision(6))));
+
+  const left = 14 + 7.5 * Math.max(...labels.map(l => l.length));
+  const right = width - 8, top = 10, bottom = height - 28;
+  const first = shown[0][0], final = shown[shown.length - 1][0];
+  const y = v => bottom - (v - low) / (high - low) * (bottom - top);
+  const x = s => final === first ? left : left + (s - first) / (final - first) * (right - left);
+  place = p => [x(p[0]), y(p[1])];
+
+  ticks.forEach((t, i) => {
+    add("line", { class: "grid", x1: left, x2: right, y1: y(t), y2: y(t) });
+    add("text", { x: left - 8, y: y(t) + 4, "text-anchor": "end" }, labels[i]);
+  });
+  add("text", { x: left, y: height - 6 }, "Start");
+  add("text", { x: right, y: height - 6, "text-anchor": "end" }, "Step " + final.toLocaleString("en"));
+  add("path", { class: "loss", d: "M" + shown.map(p => place(p).map(n => n.toFixed(1)).join(",")).join("L") });
+
+  if (picked !== null) picked = Math.min(picked, shown.length - 1);
+  const point = shown[picked === null ? shown.length - 1 : picked];
+  const [px, py] = place(point);
+  if (picked !== null) {
+    add("line", { class: "cross", x1: px, x2: px, y1: top, y2: bottom });
+    $("tip-loss").textContent = "Loss " + format(point[1]);
+    $("tip-step").textContent = "around step " + point[0].toLocaleString("en");
+    $("tip").hidden = false;
+    const tip = $("tip").offsetWidth;
+    $("tip").style.left = (px + 12 + tip > width ? Math.max(0, px - 12 - tip) : px + 12) + "px";
+  }
+  add("circle", { class: "dot", cx: px, cy: py, r: 5 });
+}
+
+function fillTable() {
+  if (!$("numbers").open) return;
+  $("rows").replaceChildren(...shown.map(p => {
+    const row = document.createElement("tr");
+    row.insertCell().textContent = p[0].toLocaleString("en");
+    row.insertCell().textContent = format(p[1]);
+    return row;
+  }));
+}
+
+function say(mood, title, text) {
+  $("status").className = "status " + mood;
+  $("icon").textContent = ICONS[mood];
+  if ($("title").textContent !== title) $("title").textContent = title;
+  $("text").textContent = text;
+}
+
+function show(data) {
+  $("name").textContent = data.name;
+  document.title = data.explanation.title + " · " + data.name;
+  const s = Math.floor(data.seconds);
+  const time = s < 60 ? s + " sec" : s < 3600 ? Math.floor(s / 60) + " min " + s % 60 + " sec"
+    : Math.floor(s / 3600) + " hr " + Math.floor(s % 3600 / 60) + " min";
+  $("progress").textContent = data.steps.toLocaleString("en") + (data.steps === 1 ? " step · " : " steps · ") + time;
+  say(data.explanation.mood, data.explanation.title, data.explanation.text);
+  shown = smooth(data.points);
+  draw();
+  fillTable();
+}
+
+async function update() {
+  try {
+    const response = await fetch("data");
+    const body = await response.text();
+    failures = 0;
+    everConnected = true;
+    if (body !== last) {
+      last = body;
+      const data = JSON.parse(body);
+      ended = data.state !== "training";
+      show(data);
+    }
+  } catch {
+    failures++;
+    // Once training is over, a missing program is expected. Keep the last result.
+    if (failures >= 3 && !ended) {
+      if (everConnected) say("ended", "Training stopped", "The training program has closed. This is the last thing it sent.");
+      else say("waiting", "Can't find your training program", "Start it again and this page will connect by itself.");
+    }
+  }
+  setTimeout(update, failures || ended ? 2000 : 500);
+}
+
+$("chart").addEventListener("pointermove", event => {
+  if (!shown.length) return;
+  const mouse = event.clientX - $("chart").getBoundingClientRect().left;
+  picked = shown.reduce((best, p, i) =>
+    Math.abs(place(p)[0] - mouse) < Math.abs(place(shown[best])[0] - mouse) ? i : best, 0);
+  draw();
+});
+const letGo = () => { picked = null; draw(); };
+$("chart").addEventListener("pointerleave", letGo);
+$("chart").addEventListener("blur", letGo);
+$("chart").addEventListener("keydown", event => {
+  const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (!move || !shown.length) return;
+  event.preventDefault();
+  picked = Math.max(0, Math.min(shown.length - 1, (picked === null ? shown.length - 1 : picked) + move));
+  draw();
+});
+$("numbers").addEventListener("toggle", fillTable);
+addEventListener("resize", draw);
+update();
+</script>
+</body>
+</html>
