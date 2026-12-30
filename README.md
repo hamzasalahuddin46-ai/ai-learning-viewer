@@ -15,6 +15,14 @@ viewer.log(loss=loss)             # call this after each training step
 
 Install it with one line. It needs Python 3.9 or newer, and nothing else:
 
+**Mac and Linux**
+
+```
+python3 -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/archive/refs/heads/main.zip
+```
+
+**Windows**
+
 ```
 python -m pip install https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/archive/refs/heads/main.zip
 ```
