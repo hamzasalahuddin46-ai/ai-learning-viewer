@@ -20,7 +20,14 @@ Show the same questions answered again and again during training, so anyone can 
 ## Measured here, on 4 processor cores and no graphics card
 Same-sized model with random weights: about 1.6 seconds per step of 4 short examples,
 about 2 seconds to answer 4 questions, 3.6 GB of memory.
-Not yet known: how many steps the style needs. That needs the real model.
+
+Then a throwaway test with the real model (a 269 MB download) and 20 training examples:
+pirate talk appeared on unseen questions after 5 steps. 40 steps, with five rounds of
+4 questions, took 72 seconds.
+
+It also memorized. By step 40 it described the moon and a cat with lines copied from the
+training answers about the sun and a dog. So the demo should use more examples, stop early,
+and say plainly that the style improves while the facts can get worse.
 
 ## Order
 1. **Chat view:** `viewer.chat(questions, answers, check=None)`
