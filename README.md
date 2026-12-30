@@ -159,6 +159,8 @@ To keep the page working after training ends, finish with `viewer.wait()`.
 
 ## Feedback
 
+This is a new project, so expect some bugs. Please report them.
+
 Found a bug or want a feature? [Open an issue](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/issues).
 If this helped you, a star helps other people find it.
 
