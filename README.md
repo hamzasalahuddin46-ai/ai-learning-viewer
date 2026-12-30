@@ -21,11 +21,9 @@
 | ⏪ **Go back in time** | Drag a slider to watch wrong answers turn into right ones |
 | 💬 **Plain words** | "At first it said 1. It has been right since step 200." |
 | 🚨 **Warnings** | "It mixes up 4 and 9." "It may be memorizing instead of learning." |
-| 🤖 **Chatbots too** | Its answers before training and now, side by side |
+| 🤖 **Chatbots too** | Its answers before training and now, side by side. [Try it](#watch-a-chatbot-become-a-pirate) |
 | 📊 **Advanced view** | Extra metrics, your settings, and earlier runs side by side |
 | 📤 **Share a run** | One file anyone can open and play, with nothing to install |
-
-> **Next up:** a chatbot demo you can run yourself.
 
 ## Install
 
@@ -66,6 +64,21 @@ Download this project (green **Code** button, then **Download ZIP**) and unzip i
 
 The first start downloads PyTorch, a popular AI toolkit, so it can take a few minutes.
 A web page then opens by itself. When you are done, press `Ctrl+C` in the window you started it from.
+
+### Watch a chatbot become a pirate
+
+Add `--chatbot` to the end of the start command. A small free chatbot learns to talk like a pirate,
+and you see its answers change to questions it never practised:
+
+> **What is a cat?**<br>
+> Before: "A cat is a domesticated feline animal, belonging to the Felidae family."<br>
+> After: "Arr, a cat be a furry little animal with whiskers, matey!"
+
+It learns a style, not facts. Some answers will be wrong, and that is part of what the page shows.
+The first time, it downloads about 270 MB, and it needs about 4 GB of free memory.
+
+On Windows, open the project folder, type `cmd` in the address bar and press Enter.
+Then run `start-windows.bat --chatbot`.
 
 ### See what going wrong looks like
 
@@ -179,7 +192,8 @@ If this helped you, a star helps other people find it.
 | `learning_viewer/viewer.py` | Sends the results to the web page |
 | `learning_viewer/page.html`, `.css`, `.js` | The web page you see |
 | `learning_viewer/chart.js`, `advanced.js` | The graphs and the advanced view |
-| `examples/handwritten_numbers.py` | The demo |
+| `examples/handwritten_numbers.py` | The numbers demo |
+| `examples/pirate_chatbot.py`, `pirate_answers.txt` | The chatbot demo, and what it practises on |
 | `tests/` | Automatic checks: `pip install -e ".[test]"`, then `python -m pytest` |
 
 </details>

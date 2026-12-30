@@ -41,7 +41,7 @@ function drawChat() {
   $("chat-count").textContent = count(scored ? round.right : round.changed);
   $("chat-total").textContent = "of " + count(chat.total) + (scored ? " pass the check" : " answers changed");
   $("chat-note").textContent = scored
-    ? "The check is a rule written in the training code."
+    ? "The check is a simple rule from the training code. It can miss things, so read the answers too."
     : "Changed doesn't always mean better. Read the answers and judge for yourself.";
 
   $("question").textContent = chat.questions[asked];

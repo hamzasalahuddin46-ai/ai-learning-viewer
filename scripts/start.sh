@@ -10,6 +10,15 @@ stop() {
 
 system="$(uname -s)"
 newest=99
+
+# Which demo to start: the numbers, or the chatbot with --chatbot.
+demo=handwritten_numbers extra=demo needs="torch, certifi, learning_viewer"
+for option in "$@"; do
+  if [ "$option" = "--chatbot" ]; then
+    demo=pirate_chatbot extra=chatbot needs="torch, transformers, learning_viewer"
+  fi
+done
+
 # On older Intel Macs, PyTorch only supports Python up to 3.12.
 if [ "$system" = "Darwin" ] && [ "$(uname -m)" = "x86_64" ]; then newest=12; fi
 
@@ -36,11 +45,11 @@ if ! works "$python"; then
   python=".venv/bin/python"
 fi
 
-if ! "$python" -c "import torch, certifi, learning_viewer" >/dev/null 2>&1; then
+if ! "$python" -c "import $needs" >/dev/null 2>&1; then
   echo "Installing what the demo needs. This happens once and can take a few minutes..."
   "$python" -m pip install --quiet --upgrade pip &&
-    "$python" -m pip install -e ".[demo]" ||
+    "$python" -m pip install -e ".[$extra]" ||
     stop "Installing failed. Check your internet connection and free disk space, then run this again."
 fi
 
-exec "$python" examples/handwritten_numbers.py "$@"
+exec "$python" "examples/$demo.py" "$@"

@@ -1,7 +1,15 @@
 @echo off
-rem Windows: double-click to start the demo.
+rem Windows: double-click to start the demo. Add --chatbot to start the chatbot one.
 setlocal
 cd /d "%~dp0"
+set "DEMO=handwritten_numbers"
+set "EXTRA=demo"
+set "NEEDS=torch, certifi, learning_viewer"
+for %%A in (%*) do if "%%~A"=="--chatbot" (
+  set "DEMO=pirate_chatbot"
+  set "EXTRA=chatbot"
+  set "NEEDS=torch, transformers, learning_viewer"
+)
 set "PY=.venv\Scripts\python.exe"
 set "CHECK=import sys; sys.exit(sys.version_info[:2] < (3, 9))"
 
@@ -24,16 +32,16 @@ echo Setting up a private folder for the demo (.venv)...
 if errorlevel 1 goto failed
 
 :install
-"%PY%" -c "import torch, certifi, learning_viewer" >nul 2>&1
+"%PY%" -c "import %NEEDS%" >nul 2>&1
 if not errorlevel 1 goto start
 echo Installing what the demo needs. This happens once and can take a few minutes...
 "%PY%" -m pip install --quiet --upgrade pip
 if errorlevel 1 goto install_failed
-"%PY%" -m pip install -e ".[demo]"
+"%PY%" -m pip install -e ".[%EXTRA%]"
 if errorlevel 1 goto install_failed
 
 :start
-"%PY%" examples\handwritten_numbers.py %*
+"%PY%" examples\%DEMO%.py %*
 if errorlevel 1 goto failed
 exit /b 0
 

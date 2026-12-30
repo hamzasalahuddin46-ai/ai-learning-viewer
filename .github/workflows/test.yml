@@ -35,3 +35,10 @@ jobs:
           python -m pytest
       - name: Run the start file
         run: ${{ matrix.start }}
+      - name: Keep the chatbot between checks
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: chatbot-${{ matrix.os }}-1
+      - name: Run the start file for the chatbot
+        run: ${{ matrix.start }} --chatbot
