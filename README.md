@@ -1,5 +1,7 @@
 # AI learning viewer
 
+Created by [Hamza Salahuddin](https://github.com/hamzasalahuddin46-ai)
+
 Watch your AI model learn, live, in plain words. Everything stays on your computer.
 
 ![The page during training: a quiz of handwritten numbers with mistakes outlined in red, beside a falling loss graph](docs/screenshot.png)

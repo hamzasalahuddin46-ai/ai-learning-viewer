@@ -9,6 +9,7 @@ description = "Watch your AI model learn, live, in plain words."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
+authors = [{ name = "Hamza Salahuddin" }]
 dependencies = []
 
 [project.optional-dependencies]
