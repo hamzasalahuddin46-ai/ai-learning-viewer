@@ -2,7 +2,6 @@
 
 **Watch your AI model learn, live, in plain words.** Add two lines to your training code. Everything stays on your computer.
 
-[![Tests](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/actions/workflows/test.yml/badge.svg)](https://github.com/hamzasalahuddin46-ai/ai-learning-viewer/actions/workflows/test.yml)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
