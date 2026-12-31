@@ -145,6 +145,20 @@ def _collapse(history, quiz, rate):
     }
 
 
+def answers_better(history, quiz, chat):
+    """True if its answers clearly improved, False if it gives one answer to everything, or None."""
+    if quiz.rounds and _collapse(history, quiz, None):
+        return False
+    scores = [(quiz.rounds, quiz.total)] if quiz.rounds else []
+    if chat and chat["rounds"]:
+        scores.append((chat["rounds"], chat["total"]))
+    for rounds, total in scores:
+        first, last = rounds[0]["right"], rounds[-1]["right"]
+        if first is not None and last is not None and last - first >= max(1, 0.1 * total):
+            return True
+    return None
+
+
 def _unanswered(quiz, rate):
     count = quiz.latest.count(NO_ANSWER)
     if not count or NO_ANSWER in quiz.answers:
@@ -356,9 +370,9 @@ def find_insights(history, quiz, chat=None, metrics=None, rate=None):
     if quiz.rounds:
         mistakes = [(a, g) for a, g in zip(quiz.answers, quiz.latest) if a != g]
         collapse = _collapse(history, quiz, rate)
-        found += [_unanswered(quiz, rate), collapse, _progress(quiz)]
+        found += [_unanswered(quiz, rate), collapse]
         if not collapse:  # then every other pattern is only a side effect
-            found += [_mixup(mistakes), _hardest(quiz.answers, mistakes)]
+            found += [_progress(quiz), _mixup(mistakes), _hardest(quiz.answers, mistakes)]
     found += _chat_findings(chat, rate)
     found = [dict({"next": None}, **f) for f in found if f]
     return sorted(found, key=lambda f: f["kind"] in GENTLE)  # warnings first

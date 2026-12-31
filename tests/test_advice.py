@@ -9,7 +9,7 @@ from learning_viewer import watch
 from learning_viewer.chat import Chat
 from learning_viewer.explain import explain, find_rate
 from learning_viewer.history import History
-from learning_viewer.insights import find_insights, find_mixups, find_moments, looping
+from learning_viewer.insights import answers_better, find_insights, find_mixups, find_moments, looping
 from learning_viewer.quiz import Quiz
 
 WARNINGS = {"memorizing", "broken", "swinging", "slow", "collapse", "loop", "silent", "unchanged", "slipping"}
@@ -341,3 +341,43 @@ def test_the_banner_and_the_findings_never_disagree(losses, rate, size):
     quiz = quizzes([5] * 50, [5] * 50, [5] * 50, answers=TEN)
     assert size + " learning rate" in e["next"]
     assert size + " learning rate" in only("collapse", h, quiz, rate=rate)["next"]
+
+
+# ---- When training ends ----
+
+
+def ending(losses, quiz=None, chat=None, rate=None):
+    h, quiz = history_of(losses), quiz or Quiz()
+    better = answers_better(h, quiz, chat)
+    return explain(h, "finished", bool(quiz.rounds), rate=rate, answers_better=better)
+
+
+def test_a_run_that_gives_one_answer_is_not_praised():
+    quiz = quizzes([5] * 50, [7] * 50, [7] * 50, answers=TEN)
+    e = ending([2.45] * 100 + [2.32] * 100, quiz, rate=3)
+    assert e["mood"] == "stuck" and "didn't learn much" in e["title"]
+    assert "same answer to everything" in e["text"] and "0.3 instead of 3" in e["next"]
+    assert "progress" not in kinds(history_of([2.4] * 9), quizzes([6] * 50, [0] * 49 + [1], [0] * 49 + [1], answers=TEN))
+
+
+def test_a_loss_that_barely_moved_is_not_praised():
+    rng = random.Random(5)
+    e = ending([2.3 + rng.gauss(0, 0.1) - 0.00001 * i for i in range(400)])
+    assert e["mood"] == "stuck" and "better" not in e["text"]
+
+
+def test_better_answers_outweigh_a_loss_that_barely_moved():
+    losses = [2.301] * 200 + [2.3] * 200
+    assert ending(losses)["mood"] == "stuck"
+    assert ending(losses, quizzes([0] * 50, TEN, answers=TEN))["mood"] == "finished"
+    chat = chats(["a", "b", "c"], ["Arr", "Arr", "Arr"], check=lambda q, a: a == "Arr")
+    assert ending(losses, chat=chat)["mood"] == "finished"
+
+
+def test_a_loss_that_rose_suggests_smaller_steps():
+    assert "0.001 instead of 0.01" in ending([0.5] * 50 + [2.0] * 50, rate=0.01)["next"]
+
+
+def test_healthy_runs_end_well():
+    sad = [seed for seed in range(300) if ending(healthy(seed))["mood"] != "finished"]
+    assert len(sad) <= 3, sad

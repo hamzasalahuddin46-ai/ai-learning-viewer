@@ -143,17 +143,18 @@ def _broken(history, rate):
     }
 
 
-def explain(history, state, has_quiz=False, memorizing=None, has_chat=False, rate=None):
+def explain(history, state, has_quiz=False, memorizing=None, has_chat=False, rate=None, answers_better=None):
     """Returns a mood, a short title, what happened, and what to do next.
 
     `state` is "training", "finished" or "ended" (stopped without finishing).
     `memorizing` is the step where the quiz was best, if it is getting worse since.
+    `answers_better` is what insights.answers_better() returns.
     `rate` is the learning rate, if we know it. "next" is None if there is nothing to do.
     """
-    return dict({"next": None}, **_explain(history, state, has_quiz, memorizing, has_chat, rate))
+    return dict({"next": None}, **_explain(history, state, has_quiz, memorizing, has_chat, rate, answers_better))
 
 
-def _explain(history, state, has_quiz, memorizing, has_chat, rate):
+def _explain(history, state, has_quiz, memorizing, has_chat, rate, answers_better):
     losses = [loss for _, loss in history.points]
 
     if history.broken_at is not None:
@@ -172,7 +173,7 @@ def _explain(history, state, has_quiz, memorizing, has_chat, rate):
         return _without_losses(state, has_quiz, has_chat)
 
     if state == "finished":
-        return _finished(losses, memorizing, has_quiz)
+        return _finished(history, losses, memorizing, has_quiz, answers_better, rate)
 
     if len(losses) < ENOUGH_POINTS:
         return {
@@ -267,19 +268,38 @@ def _without_losses(state, has_quiz, has_chat):
     }
 
 
-def _finished(losses, memorizing, has_quiz):
+def _finished(history, losses, memorizing, has_quiz, answers_better, rate):
     start, end = start_and_end(losses)
-    after = "Change one setting and run it again. The advanced view shows which run did better."
+    went = "The loss went from {} to {}".format(_number(start), _number(end))
+    one_answer = answers_better is False
     if memorizing is not None and end < start:
-        text = "The loss went from {} to {} on the practice examples, but the {} best around step {:,}.".format(
-            _number(start), _number(end), "quiz was" if has_quiz else "score on other examples was", memorizing
-        )
-        after = "Next time, stop around step {:,}, or train on more examples.".format(memorizing)
+        return {
+            "mood": "finished",
+            "title": "Training finished",
+            "text": "{} on the practice examples, but the {} best around step {:,}.".format(
+                went, "quiz was" if has_quiz else "score on other examples was", memorizing
+            ),
+            "next": "Next time, stop around step {:,}, or train on more examples.".format(memorizing),
+        }
+    if end < start and not one_answer and (answers_better or not _never_moved(losses)):
+        return {
+            "mood": "finished",
+            "title": "Training finished",
+            "text": went + ". Lower means the guesses got better.",
+            "next": "Change one setting and run it again. The advanced view shows which run did better.",
+        }
+    if one_answer:
+        text = went + ", but it ended up giving almost the same answer to everything."
     elif end < start:
-        text = "The loss went from {} to {}. Lower means the guesses got better.".format(
-            _number(start), _number(end)
-        )
+        text = went + ". That is too small a change to say it learned something."
     else:
         text = "The loss did not go down this time, so the model has not learned much yet."
-        after = "Check that the examples match their answers. If they do, try a different learning rate."
-    return {"mood": "finished", "title": "Training finished", "text": text, "next": after}
+    rose = end - start > 0.1 * abs(start)
+    return {
+        "mood": "stuck",
+        "title": "Training finished, but it didn't learn much",
+        "text": text,
+        "next": "Check that the examples match their answers. If they do, try {}.".format(
+            smaller_rate(rate) if rose else unstick_rate(rate, history)
+        ),
+    }
