@@ -3,7 +3,7 @@ const chatPlayer = makePlayer($("chat"), 900, drawChat);
 let chat = null;
 let asked = 0;  // the question whose answers are shown
 
-function showChat(latest) {
+function showChat(latest, moments) {
   const isNew = !chat;
   chat = latest;
   if (isNew) {
@@ -19,7 +19,7 @@ function showChat(latest) {
     document.querySelector("main").classList.add("wide");
     redrawCharts();
   }
-  chatPlayer.update(chat.rounds);
+  chatPlayer.update(chat.rounds, moments);
 }
 
 function fillAnswer(box, round, when) {

@@ -14,6 +14,7 @@ tick it here when its tests pass, and run `python -m pytest` before stopping.
 
 **Starting point (31 December 2026, `e902aa1`):** 134 tests passed.
 **After pass 1:** all tests pass on Python 3.9 and 3.13. New ones are in `tests/test_hardening.py`.
+**After passes 2 to 4:** new tests are in `tests/test_advice.py` and `tests/test_other_toolkits.py`.
 
 ## Top 10 improvements, best value first
 
@@ -46,29 +47,36 @@ tick it here when its tests pass, and run `python -m pytest` before stopping.
 
 ## Pass 2: Plain-English advice (`explain.py`, `insights.py`, `quiz.py`, `chat.py`)
 
-- [ ] One shape for every warning: headline, evidence, next step
-- [ ] NaN and infinity: exact step, likely cause, next step; keep the note after it recovers, and cover metrics too
-- [ ] Learning rate too high (swings, blowing up) and too low (barely moving)
-- [ ] Plateau after real progress, told apart from normal slowing down
-- [ ] One answer for everything (collapse), and the top mix-ups
-- [ ] Chatbot loops, empty answers, and answers that haven't changed
-- [ ] Turning points: when each answer became right, or slipped back
-- [ ] Measure false alarms on many healthy made-up runs, not only on broken ones
+- [x] One shape for every warning: headline, evidence, next step
+- [x] NaN and infinity: exact step, likely cause, next step; keep the note after it recovers, and cover metrics too
+- [x] Learning rate too high (swings, blowing up) and too low (barely moving)
+- [x] Plateau after real progress, told apart from normal slowing down
+- [x] One answer for everything (collapse), and the top mix-ups
+- [x] Chatbot loops, empty answers, and answers that haven't changed
+- [x] Turning points: when each answer became right, or slipped back
+- [x] Measure false alarms on many healthy made-up runs, not only on broken ones
 
 ## Pass 3: The page and shared replays
 
-- [ ] Status banner shows the next step
-- [ ] Markers on the time slider for turning points and warnings
-- [ ] Keyboard: left and right arrows to step, space to play or pause
-- [ ] Mix-ups in plain words, with the full table in Advanced
-- [ ] Before and now for the chatbot at any step (mostly there; check against the plan)
-- [ ] Compare runs: best run highlighted, exact differences, changed settings
-- [ ] Check light, dark, phone, and keyboard-only use in a browser
+- [x] Status banner shows the next step
+- [x] Markers on the time slider for turning points and warnings
+- [x] Keyboard: left and right arrows to step, space to play or pause
+- [x] Mix-ups in plain words, with the full table in Advanced
+- [x] Before and now for the chatbot at any step (already there)
+- [x] Compare runs: best run highlighted, exact differences, changed settings
+- [x] Check light, dark, phone, and keyboard-only use in a browser
 
 ## Pass 4: Other toolkits, guide and full test run
 
-- [ ] Harden `watch_trainer`: evaluation steps, uneven logging, several devices
-- [ ] Optional helpers or patterns for PyTorch, Lightning and Keras, loaded only when used
-- [ ] Friendly notes for common mistakes: wrong quiz lengths, forgetting `model.eval()`, odd metric types
-- [ ] README: new warnings, what is hidden from shared pages, new patterns
+- [x] Harden `watch_trainer`: evaluation steps, uneven logging, several devices
+- [x] Optional helpers or patterns for PyTorch, Lightning and Keras, loaded only when used
+      (README examples, run by `tests/test_other_toolkits.py` when Lightning or Keras is installed)
+- [x] Friendly notes for common mistakes: wrong quiz lengths, forgetting `model.eval()`, odd metric types
+- [x] README: new warnings, what is hidden from shared pages, new patterns
 - [ ] Full run on Mac, Windows and Linux
+
+## Known limits
+
+- Forgetting `model.eval()` is only noticed when the quiz also runs without `torch.no_grad()`.
+- Training on two devices was tried by hand on one computer, not on real graphics cards.
+- GitHub's checks skip the Lightning and Keras tests, because those toolkits aren't installed there.

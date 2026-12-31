@@ -54,7 +54,9 @@ def tiny_trainer(tmp_path, steps=12, tokenizer=True, model=None, callbacks=None,
         report_to=[], save_strategy="no", disable_tqdm=True, use_cpu=True, **settings
     )
     words = {"processing_class": tiny_tokenizer()} if tokenizer else {}
-    return transformers.Trainer(model=model, args=args, train_dataset=[row] * 64, callbacks=callbacks, **words)
+    return transformers.Trainer(
+        model=model, args=args, train_dataset=[row] * 64, eval_dataset=[row] * 4, callbacks=callbacks, **words
+    )
 
 
 def start(trainer, opened, **options):
@@ -179,3 +181,25 @@ def test_a_stopped_run_does_not_claim_it_finished(tmp_path, close_viewers):
     with pytest.raises(KeyboardInterrupt):
         trainer.train()
     assert viewer._snapshot()["state"] == "training"  # the page says "stopped" once the program closes
+
+
+def test_evaluation_during_training_is_shown_apart(tmp_path, close_viewers):
+    trainer = tiny_trainer(tmp_path, steps=6, eval_strategy="steps", eval_steps=2)
+    viewer = start(trainer, close_viewers)
+    trainer.train()
+    d = viewer._snapshot()
+    assert d["steps"] == 6  # evaluating is not a training step
+    assert [step for step, _ in d["metrics"]["eval loss"]] == [2, 4, 6]
+
+
+def test_a_problem_with_the_page_never_stops_training(tmp_path, close_viewers, capsys):
+    trainer = tiny_trainer(tmp_path, steps=4)
+    viewer = start(trainer, close_viewers)
+
+    def broken(**numbers):
+        raise RuntimeError("oops")
+
+    viewer.log = broken
+    trainer.train()
+    assert trainer.state.global_step == 4
+    assert capsys.readouterr().out.count("Training carries on") == 1

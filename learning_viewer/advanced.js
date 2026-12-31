@@ -43,6 +43,7 @@ function showAdvanced(data) {
   if (!advanced) return;
   showStats(data);
   showBoth(data);
+  showMixups(data.quiz && data.quiz.mixups);
   showSettings(data.settings);
   showMetrics(data.metrics);
   showComparison();
@@ -77,6 +78,37 @@ function showBoth({ run, points }) {
   ];
   showLegend($("both-legend"), series);
   bothChart(series);
+}
+
+// Every right answer against every answer the model gave.
+function showMixups(mixups) {
+  $("mixup-card").hidden = !mixups || !mixups.table;
+  if ($("mixup-card").hidden) return;
+  const { labels, table } = mixups;
+  const most = Math.max(1, ...table.flatMap((row, i) => row.filter((_, j) => i !== j)));
+  const head = make("tr"), corner = make("th", "Right answer");
+  corner.scope = "col";
+  head.append(corner, ...labels.map(label => {
+    const cell = make("th", "Said " + label);
+    cell.scope = "col";
+    return cell;
+  }));
+  const rows = table.map((counts, i) => {
+    const row = make("tr"), name = make("th", labels[i]);
+    name.scope = "row";
+    row.append(name, ...counts.map((count, j) => {
+      const cell = make("td", count ? whole(count) : "·", i === j ? "same" : "");
+      if (count && i !== j) {
+        cell.style.background = "color-mix(in srgb, var(--critical) " + Math.round(10 + 30 * count / most) + "%, transparent)";
+      }
+      return cell;
+    }));
+    return row;
+  });
+  const top = make("thead"), body = make("tbody");
+  top.append(head);
+  body.append(...rows);
+  $("mixup-table").replaceChildren(top, body);
 }
 
 function showSettings(settings) {
@@ -122,10 +154,47 @@ function runName(run) {
   return run.name + ", " + (today ? "" : when.toLocaleDateString([], { month: "short", day: "numeric" }) + " ") + time;
 }
 
-// Only compares quiz scores when the quizzes were the same size.
+// Quiz scores only compare when the quizzes were the same size.
+const sameQuiz = runs => Boolean(runs[0].quiz) && runs.every(r => r.quiz && r.quiz.total === runs[0].quiz.total);
+const hasLoss = run => typeof run.final_loss === "number";
+
+// The runs that did best, or none if they can't be compared fairly.
+function bestRuns(runs) {
+  if (runs.length < 2) return [];
+  const score = sameQuiz(runs) ? r => r.quiz.right : runs.every(hasLoss) ? r => -r.final_loss : null;
+  if (!score) return [];
+  const top = Math.max(...runs.map(score));
+  const best = runs.filter(r => score(r) === top);
+  return best.length === runs.length ? [] : best;
+}
+
+// How one run differs from this one, in words.
+function difference(run, mine) {
+  const parts = [];
+  if (sameQuiz([mine, run])) {
+    const gap = run.quiz.right - mine.quiz.right;
+    parts.push(gap ? whole(Math.abs(gap)) + (gap > 0 ? " more right" : " fewer right") : "the same quiz score");
+  }
+  if (hasLoss(run) && hasLoss(mine)) {
+    const gap = run.final_loss - mine.final_loss;
+    parts.push(gap ? "loss " + format(Math.abs(gap)) + (gap < 0 ? " lower" : " higher") : "the same loss");
+  }
+  const value = (r, name) => Object.hasOwn(r.settings, name) ? orDash(r.settings[name]) : "not given";
+  const changed = [...new Set([...Object.keys(mine.settings), ...Object.keys(run.settings)])]
+    .filter(name => value(run, name) !== value(mine, name))
+    .map(name => name + " was " + value(run, name) + " (this run: " + value(mine, name) + ")");
+  return (parts.join(", ") || "no results to compare") + ". "
+    + (changed.length ? "Settings that differ: " + changed.join(", ") + "." : "Same settings.");
+}
+
 function verdict(runs) {
-  const total = runs[0].quiz && runs[0].quiz.total;
-  if (runs.length < 2 || !total || runs.some(r => !r.quiz || r.quiz.total !== total)) return "";
+  if (runs.length < 2) return "";
+  if (!sameQuiz(runs)) {
+    const [best] = bestRuns(runs);
+    return best ? (best === runs[0] ? "This run" : runName(best)) + " had the lowest loss at the end: "
+      + format(best.final_loss) + ". That is only a fair test if they practised on the same examples." : "";
+  }
+  const total = runs[0].quiz.total;
   const top = Math.max(...runs.map(r => r.quiz.right));
   const best = runs.filter(r => r.quiz.right === top);
   const score = whole(top) + " of " + whole(total) + " right at the end.";
@@ -145,6 +214,12 @@ function showComparison() {
   const picked = others.filter(r => compared.has(r.id));
   $("verdict").textContent = verdict([mine, ...picked]);
   $("verdict").hidden = !$("verdict").textContent;
+  const best = bestRuns([mine, ...picked]);
+  $("differences").replaceChildren(...picked.map(r => {
+    const item = make("li");
+    item.append(make("strong", runName(r) + ": "), difference(r, mine));
+    return item;
+  }));
   const series = [{ name: "This run", color: COLORS[0], points: mine.points },
     ...picked.map(r => ({ name: runName(r), color: compared.get(r.id), points: r.points }))];
   showLegend($("compare-legend"), series);
@@ -155,7 +230,7 @@ function showComparison() {
   const settings = [...new Set([mine, ...picked].flatMap(r => Object.keys(r.settings)))];
   const rows = all.map(r => [r.quiz ? whole(r.quiz.right) + " of " + whole(r.quiz.total) : "–", orDash(r.final_loss),
     whole(r.steps || 0), duration(r.seconds || 0), ...settings.map(s => orDash(Object.hasOwn(r.settings, s) ? r.settings[s] : null))]);
-  const signature = JSON.stringify([rows, [...compared], all.map(r => r.state)]);
+  const signature = JSON.stringify([rows, [...compared], all.map(r => r.state), best.map(r => r.id)]);
   const table = $("compare-table");
   if (table.dataset.signature === signature) return;
   table.dataset.signature = signature;
@@ -183,6 +258,7 @@ function showComparison() {
     row.classList.toggle("on", Boolean(color));
     key.style.background = color || "none";
     label.append(box, key, i ? runName(run) + (run.state === "finished" ? "" : run.state === "training" ? " (still training)" : " (stopped early)") : "This run");
+    if (best.includes(run)) label.append(make("span", "★ Best", "best"));
     cell.append(label);
     row.append(cell);
     rows[i].forEach((text, column) => {

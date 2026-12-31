@@ -16,9 +16,9 @@
 ## Why use it
 
 - 👀 **See its answers:** which examples it gets right and wrong
-- ⏪ **Go back in time:** drag a slider to watch wrong answers turn right
+- ⏪ **Go back in time:** drag a slider, or jump to the moment it all clicked
 - 💬 **Plain words:** "At first it said 1. It has been right since step 200."
-- 🚨 **Warnings:** "It mixes up 4 and 9." "It may be memorizing instead of learning."
+- 🚨 **Warnings that help:** "It mixes up 4 and 9. Train on more examples of them."
 - 🤖 **Chatbots too:** its answers before training and now ([try it](#watch-a-chatbot-become-a-pirate))
 - 📊 **Advanced view:** extra metrics, your settings, and earlier runs
 - 📤 **Share a run:** one file anyone can play, with nothing to install
@@ -171,9 +171,72 @@ viewer = watch("My first run", settings={"learning rate": 0.02, "batch size": 64
 viewer.log(loss=loss, accuracy=accuracy)    # add any other numbers by name
 ```
 
+Do you test on examples it doesn't train on? Log that as `val_loss`, and the viewer can spot memorizing
+even without a quiz.
+
 Each run leaves a small summary in a `learning_runs` folder where you started it, so your next run
-can be compared with it. The summary holds the settings, so don't put passwords in there.
+can be compared with it. Settings that look like passwords or keys are hidden, and folder names are shortened.
+It can't catch everything, so it is still best to leave secrets out.
 Delete the folder whenever you like, or use `watch(..., save=False)` to save nothing.
+
+</details>
+
+<details>
+<summary><b>Using Lightning or Keras?</b></summary>
+
+**Lightning**
+
+```python
+from lightning import Trainer
+from lightning.pytorch.callbacks import LambdaCallback
+from learning_viewer import watch
+
+viewer = watch("My first run")
+show = LambdaCallback(
+    on_train_batch_end=lambda trainer, module, outputs, batch, index: viewer.log(loss=outputs["loss"]),
+    on_train_end=lambda trainer, module: viewer.finish(),
+)
+trainer = Trainer(callbacks=[show])
+trainer.fit(model, data)
+```
+
+**Keras**
+
+```python
+import keras
+from learning_viewer import watch
+
+viewer = watch("My first run")
+show = keras.callbacks.LambdaCallback(
+    on_train_batch_end=lambda batch, logs: viewer.log(**logs),
+    on_train_end=lambda logs: viewer.finish(),
+)
+model.fit(inputs, answers, epochs=5, callbacks=[show])
+```
+
+Keras sends an average that starts again each epoch, so small jumps between epochs are normal.
+
+</details>
+
+<details>
+<summary><b>What it warns you about</b></summary>
+
+Each warning says what happened, the evidence, and one thing to try.
+
+- The loss broke, is shooting up, is swinging a lot, or has barely moved
+- It may be memorizing instead of learning
+- It gives almost the same answer to everything, or keeps mixing up two answers
+- A chatbot repeats itself, says nothing, or hasn't changed since the start
+
+These are good guesses, not proof. If you add `settings={"learning rate": 0.02}`, the advice can suggest a number to try.
+
+</details>
+
+<details>
+<summary><b>Move through time with the keyboard</b></summary>
+
+Press the left and right arrow keys to move one quiz at a time. Once you have used the slider, space plays or pauses.
+The buttons under the slider jump to the big moments.
 
 </details>
 
@@ -187,7 +250,8 @@ viewer.save_page("my-run.html")
 ```
 
 You get one file that opens in any browser, even offline. It contains your quiz examples, chat
-answers and settings, so check you're happy to share those. Your other runs are never included.
+answers and settings, so check you're happy to share those.
+Secrets are only hidden in settings, not in quiz examples or chat answers. Your other runs are never included.
 
 </details>
 

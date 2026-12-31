@@ -22,6 +22,7 @@
   <section class="status" id="status">
     <h2><span class="icon" id="icon" aria-hidden="true">…</span><span id="title" role="status">Connecting</span></h2>
     <p id="text">Looking for your training program.</p>
+    <p class="next" id="next" hidden></p>
   </section>
 
   <div class="columns">
@@ -33,9 +34,10 @@
     <div class="time">
       <button class="play" aria-label="Play from the start">▶</button>
       <label for="chat-when">Go back in time</label>
-      <input type="range" id="chat-when" min="0" value="0">
+      <div class="track"><input type="range" id="chat-when" min="0" value="0"><div class="ticks" aria-hidden="true"></div></div>
       <output for="chat-when"></output>
     </div>
+    <div class="moments" hidden></div>
     <div class="talk">
       <p class="question" id="question"></p>
       <div class="answers">
@@ -57,9 +59,10 @@
     <div class="time">
       <button class="play" aria-label="Play from the start">▶</button>
       <label for="when">Go back in time</label>
-      <input type="range" id="when" min="0" value="0">
+      <div class="track"><input type="range" id="when" min="0" value="0"><div class="ticks" aria-hidden="true"></div></div>
       <output id="moment" for="when"></output>
     </div>
+    <div class="moments" hidden></div>
     <div class="story">
       <div class="thing" id="story-thing"></div>
       <div>
@@ -75,6 +78,7 @@
     </div>
     <div class="tiles" id="tiles"></div>
     <p class="note" id="none" hidden>None at this moment.</p>
+    <p class="note" id="mixups" hidden></p>
     <p class="note">Under each example is the model's answer. ✗ and a red border mean it was wrong. Pick any example to see its story.</p>
   </section>
   </div>
@@ -124,11 +128,18 @@
       </section>
     </div>
 
+    <section class="card" id="mixup-card" hidden>
+      <h3>What it mixes up</h3>
+      <p>Each row is a right answer, and shows what the model said instead in the latest quiz. Red squares are mistakes.</p>
+      <div class="wide-table"><table id="mixup-table"></table></div>
+    </section>
+
     <section class="card" id="compare">
       <h3>Compare with earlier runs</h3>
       <p id="compare-help"></p>
       <div id="compare-body" hidden>
         <p class="verdict" id="verdict"></p>
+        <ul class="differences" id="differences"></ul>
         <div class="legend" id="compare-legend"></div>
         <div class="chart" id="compare-chart"></div>
         <div class="wide-table"><table id="compare-table"></table></div>

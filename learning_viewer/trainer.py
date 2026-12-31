@@ -104,6 +104,13 @@ def _make_helper(trainer, viewer, questions, tokenizer, check, ask_every):
             trainer.training_step = self.original
             viewer.close()
 
+        def safely(self, send):
+            """A problem with the page is never worth losing someone's training over."""
+            try:
+                send()
+            except Exception as problem:
+                viewer._page_problem(problem)
+
         def on_train_begin(self, args, state, control, **kwargs):
             if self.used:  # train() was called again
                 viewer._restart()
@@ -115,20 +122,19 @@ def _make_helper(trainer, viewer, questions, tokenizer, check, ask_every):
 
         def on_step_end(self, args, state, control, **kwargs):
             if self.losses:
-                viewer.log(loss=sum(float(loss) for loss in self.losses))
-                self.losses = []
+                losses, self.losses = self.losses, []
+                self.safely(lambda: viewer.log(loss=sum(float(loss) for loss in losses)))
             if state.global_step % self.every == 0:
                 self.ask(state.global_step)
 
         def on_log(self, args, state, control, logs=None, **kwargs):
-            viewer._note(
-                {
-                    key.replace("_", " "): value
-                    for key, value in (logs or {}).items()
-                    if key in ("learning_rate", "grad_norm") or key.startswith("eval_")
-                    if isinstance(value, (int, float)) and not key.endswith(("runtime", "_per_second"))
-                }
-            )
+            numbers = {
+                key.replace("_", " "): value
+                for key, value in (logs or {}).items()
+                if key in ("learning_rate", "grad_norm") or str(key).startswith("eval_")
+                if isinstance(value, (int, float)) and not key.endswith(("runtime", "_per_second"))
+            }
+            self.safely(lambda: viewer._note(numbers))
 
         def on_train_end(self, args, state, control, **kwargs):
             if self.asked_at != state.global_step:

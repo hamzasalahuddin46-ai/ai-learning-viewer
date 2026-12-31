@@ -12,9 +12,9 @@ from pathlib import Path
 from socketserver import TCPServer
 
 from .chat import Chat
-from .explain import explain
+from .explain import explain, find_rate
 from .history import History, read_number
-from .insights import find_insights, memorizing_since
+from .insights import find_insights, find_mixups, find_moments, held_back_losses, memorizing_since
 from .privacy import LONGEST_NAME, cut, tidy_name, tidy_settings
 from .quiz import Quiz
 from .replay import build_replay
@@ -228,6 +228,12 @@ class Viewer:
             # Without any losses to count, number the quizzes instead.
             step = self._history.steps or self._quiz.taken
             self._quiz.add(step, guesses, answers, inputs, names, loss)
+        if getattr(guesses, "requires_grad", False) is True:
+            self._tell(
+                "your quiz runs as if the model were training, which is slower and can change its answers. "
+                "Before the quiz call model.eval(), put it inside `with torch.no_grad():`, "
+                "and call model.train() after."
+            )
 
     def chat(self, questions, answers, check=None):
         """Shows how a chatbot answers the same questions as it learns.
@@ -320,7 +326,8 @@ class Viewer:
 
     def _snapshot(self):
         with self._lock:
-            memorizing = memorizing_since(self._history, self._quiz)
+            memorizing = memorizing_since(self._history, self._quiz, held_back_losses(self._metrics))
+            rate, chat = find_rate(self._settings), self._chat.snapshot()
             has_quiz, has_chat = bool(self._quiz.rounds), bool(self._chat.rounds)
             return {
                 "run": self._summary(),
@@ -332,10 +339,11 @@ class Viewer:
                 "latest": self._history.latest,
                 "seconds": (self._stopped or time.time()) - self._started,
                 "points": list(self._history.points),
-                "explanation": explain(self._history, self._state, has_quiz, memorizing, has_chat),
-                "insights": find_insights(self._history, self._quiz),
+                "explanation": explain(self._history, self._state, has_quiz, memorizing, has_chat, rate),
+                "insights": find_insights(self._history, self._quiz, chat, self._metrics, rate),
+                "moments": find_moments(self._history, self._quiz, chat, memorizing),
                 "quiz": self._quiz_snapshot(),
-                "chat": self._chat.snapshot(),
+                "chat": chat,
             }
 
     def _replay(self):
@@ -351,6 +359,7 @@ class Viewer:
             "total": self._quiz.total,
             "rounds": list(self._quiz.rounds),
             "stories": self._quiz.stories(),
+            "mixups": find_mixups(self._quiz),
         }
 
 

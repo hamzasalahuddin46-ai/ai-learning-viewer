@@ -47,8 +47,11 @@ def test_page_data_follows_the_training(viewer):
 def test_nan_still_gives_valid_json(viewer):
     viewer.log(loss=math.nan)
     raw = get(viewer.url + "data")
-    assert "NaN" not in raw
-    assert json.loads(raw)["explanation"]["mood"] == "broken"
+
+    def refuse(word):
+        raise AssertionError(word + " is not allowed in JSON")
+
+    assert json.loads(raw, parse_constant=refuse)["explanation"]["mood"] == "broken"
 
 
 def test_two_viewers_get_different_ports():

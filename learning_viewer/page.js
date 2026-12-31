@@ -1,5 +1,9 @@
 const ICONS = { waiting: "…", starting: "…", improving: "↓", level: "→", worse: "↑", broken: "!", finished: "✓", ended: "■", memorizing: "!", stuck: "→" };
-const MARKS = { memorizing: "!", progress: "↗", mixup: "⇄", hardest: "?" };
+const MARKS = {
+  progress: "↗", slipping: "↘", mixup: "⇄", hardest: "?", unchanged: "=",
+  memorizing: "!", broken: "!", collapse: "!", silent: "!", loop: "↻", swinging: "↕", slow: "→",
+};
+const GENTLE = ["progress", "slipping", "mixup", "hardest"];  // the rest are warnings
 const lossChart = makeChart($("chart"), { label: "Graph of the loss" });
 let shown = [];      // the averaged points on screen
 let last = "";
@@ -23,24 +27,33 @@ function fillTable() {
   }));
 }
 
-function say(mood, title, text) {
+// "What to do: ...", under a message.
+function fillNext(box, next) {
+  const label = document.createElement("strong");
+  label.textContent = "What to do: ";
+  box.hidden = !next;
+  box.replaceChildren(label, next || "");
+}
+
+function say(mood, title, text, next) {
   $("status").className = "status " + mood;
   $("icon").textContent = ICONS[mood];
   if ($("title").textContent !== title) $("title").textContent = title;
   $("text").textContent = text;
+  fillNext($("next"), next);
 }
 
 function show(data) {
   $("name").textContent = data.name;
   document.title = data.explanation.title + " · " + data.name;
   $("progress").textContent = data.steps.toLocaleString("en") + (data.steps === 1 ? " step · " : " steps · ") + duration(data.seconds);
-  say(data.explanation.mood, data.explanation.title, data.explanation.text);
+  say(data.explanation.mood, data.explanation.title, data.explanation.text, data.explanation.next);
   shown = smooth(data.points);
   lossPoints = data.points;
   drawLoss();
   showInsights(data.insights);
-  if (data.quiz) showQuiz(data.quiz);
-  if (data.chat) showChat(data.chat);
+  if (data.quiz) showQuiz(data.quiz, data.moments.quiz);
+  if (data.chat) showChat(data.chat, data.moments.chat);
   fillTable();
   showAdvanced(data);
 }
@@ -50,14 +63,16 @@ function showInsights(list) {
   $("findings").replaceChildren(...list.map(finding => {
     const item = document.createElement("li");
     const mark = document.createElement("span");
-    mark.className = "mark " + finding.kind;
-    mark.textContent = finding.title.startsWith("It knows less") ? "↘" : MARKS[finding.kind];
+    mark.className = "mark" + (GENTLE.includes(finding.kind) ? "" : " warn");
+    mark.textContent = MARKS[finding.kind];
     mark.setAttribute("aria-hidden", "true");
     const title = document.createElement("b");
     title.textContent = finding.title;
     const text = document.createElement("p");
     text.textContent = finding.text;
-    item.append(mark, title, text);
+    const next = document.createElement("p");
+    fillNext(next, finding.next);
+    item.append(mark, title, text, next);
     return item;
   }));
 }
@@ -71,7 +86,7 @@ let chosen = null;     // the example whose story is shown
 let choseIt = false;   // true once the reader has picked one
 let filter = "all";
 
-async function showQuiz(latest) {
+async function showQuiz(latest, moments) {
   quiz = latest;
   if (!examples) {
     if (askedForExamples) return;
@@ -88,7 +103,12 @@ async function showQuiz(latest) {
     document.querySelector("main").classList.add("wide");
     redrawCharts();
   }
-  quizPlayer.update(quiz.rounds);
+  quizPlayer.update(quiz.rounds, moments);
+  const times = n => n === 1 ? "once" : n === 2 ? "twice" : n.toLocaleString("en") + " times";
+  const pairs = quiz.mixups.pairs.filter(p => p[2] > 1).slice(0, 3);
+  $("mixups").hidden = !pairs.length;
+  $("mixups").textContent = "Mixed up most in the latest quiz: "
+    + pairs.map(([one, other, count]) => one + " and " + other + " (" + times(count) + ")").join(", ") + ".";
 }
 
 function fill(box, example, number) {
