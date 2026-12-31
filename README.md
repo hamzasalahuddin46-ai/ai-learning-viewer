@@ -58,7 +58,7 @@ learns them by heart, and gets worse at new ones. The viewer notices and tells y
 Press **Advanced** at the top of the page. Then run the demo again with `--learning-rate 0.1`
 at the end of the start command, and see which run did better on the quiz.
 
-![The advanced view: three training runs on one graph, with a table of their scores and settings](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/advanced.png)
+![The advanced view: a table of which numbers get mixed up, and three training runs on one graph with their scores and settings](https://raw.githubusercontent.com/hamzasalahuddin46-ai/ai-learning-viewer/main/docs/advanced.png)
 
 ## Install
 

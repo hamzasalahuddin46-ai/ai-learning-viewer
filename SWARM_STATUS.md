@@ -73,7 +73,7 @@ tick it here when its tests pass, and run `python -m pytest` before stopping.
       (README examples, run by `tests/test_other_toolkits.py` when Lightning or Keras is installed)
 - [x] Friendly notes for common mistakes: wrong quiz lengths, forgetting `model.eval()`, odd metric types
 - [x] README: new warnings, what is hidden from shared pages, new patterns
-- [ ] Full run on Mac, Windows and Linux
+- [x] Full run on Mac, Windows and Linux (`70328ff`, all three passed)
 
 ## Known limits
 
