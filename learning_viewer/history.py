@@ -1,6 +1,6 @@
 """Remembers the loss at every step, without ever growing too big."""
 
-import math
+BIGGEST = 1e100  # past this, sums overflow and nothing sensible can be drawn
 
 
 def read_number(value, name="loss"):
@@ -13,6 +13,10 @@ def read_number(value, name="loss"):
         raise TypeError(
             "{} should be a single number, but got {}".format(name, type(value).__name__)
         ) from None
+
+
+def is_usable(number):
+    return -BIGGEST < number < BIGGEST  # also False for "not a number"
 
 
 class History:
@@ -35,7 +39,7 @@ class History:
     def add(self, loss, step=None):
         loss = read_number(loss)
         self.steps = self.steps + 1 if step is None else step
-        if not math.isfinite(loss):
+        if not is_usable(loss):
             if self.broken_at is None:
                 self.broken_at = self.steps
             return

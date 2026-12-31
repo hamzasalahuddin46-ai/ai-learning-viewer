@@ -3,7 +3,7 @@
 const COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)"];
 const bothChart = makeChart($("both-chart"), { label: "Graph of the loss on practice and on the quiz" });
 const compareChart = makeChart($("compare-chart"), { label: "Graph comparing the loss of several runs" });
-const metricCharts = {};
+const metricCharts = Object.create(null);  // so a metric can have any name
 let advanced = false;
 let current = null;            // the newest data from the training program
 let others = [];               // earlier runs
@@ -152,9 +152,9 @@ function showComparison() {
 
   // Rebuilding the table would drop keyboard focus, so only do it when something changed.
   const all = [mine, ...others];
-  const settings = [...new Set([mine, ...picked].flatMap(r => Object.keys(r.settings || {})))];
+  const settings = [...new Set([mine, ...picked].flatMap(r => Object.keys(r.settings)))];
   const rows = all.map(r => [r.quiz ? whole(r.quiz.right) + " of " + whole(r.quiz.total) : "–", orDash(r.final_loss),
-    whole(r.steps || 0), duration(r.seconds || 0), ...settings.map(s => orDash((r.settings || {})[s]))]);
+    whole(r.steps || 0), duration(r.seconds || 0), ...settings.map(s => orDash(Object.hasOwn(r.settings, s) ? r.settings[s] : null))]);
   const signature = JSON.stringify([rows, [...compared], all.map(r => r.state)]);
   const table = $("compare-table");
   if (table.dataset.signature === signature) return;

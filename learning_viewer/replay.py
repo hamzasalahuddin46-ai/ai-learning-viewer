@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
+# A shared page can never contact the internet, whatever ends up inside it.
+RULES = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"
 SCRIPTS = ("chart.js", "player.js", "chat.js", "advanced.js", "page.js")
 
 
@@ -22,6 +24,9 @@ def build_replay(data, examples):
     # "<" is written as a code, so no name or example can end the script early.
     saved = json.dumps({"data": data, "examples": examples}).replace("<", "\\u003c")
     page = _read("page.html")
+    charset = '<meta charset="utf-8">'
+    rules = '<meta http-equiv="Content-Security-Policy" content="{}">'.format(RULES)
+    page = _swap(page, charset, charset + "\n" + rules)
     page = _swap(
         page, '<link rel="stylesheet" href="page.css">', "<style>\n" + _read("page.css") + "</style>"
     )

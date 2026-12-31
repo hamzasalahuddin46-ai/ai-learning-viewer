@@ -2,11 +2,12 @@
 
 import math
 
-from .history import read_number
+from .history import is_usable, read_number
 from .picture import to_png
 
 SHOWN = 100  # examples on the page; bigger quizzes are still scored in full
 MOST_ROUNDS = 60
+LONGEST = 300  # letters kept from each answer
 NO_ANSWER = "?"  # shown when the model's scores are broken
 
 
@@ -46,6 +47,16 @@ def _choice(guess, names):
     return _label(guess, names)
 
 
+def _shown(guess, answer):
+    """A guess short enough for the page, which still looks wrong if it was wrong."""
+    if len(guess) <= LONGEST:
+        return guess
+    short = guess[:LONGEST] + "…"
+    if guess != answer and answer[:LONGEST] == guess[:LONGEST]:
+        short += " (ends differently)"
+    return short
+
+
 class Quiz:
     def __init__(self):
         self.examples = []  # what the page shows: picture or words, and the answer
@@ -60,7 +71,7 @@ class Quiz:
 
     def add(self, step, guesses, answers, inputs=None, names=None, loss=None):
         loss = None if loss is None else read_number(loss, "loss")
-        if loss is not None and not math.isfinite(loss):
+        if loss is not None and not is_usable(loss):
             loss = None
         answers = [_label(a, names) for a in _to_list(answers)]
         guesses = [_choice(g, names) for g in _to_list(guesses)]
@@ -82,7 +93,7 @@ class Quiz:
 
         self.latest = guesses
         for memory, guess, answer in zip(self._memory, guesses, answers):
-            self._remember(memory, step, guess, guess == answer)
+            self._remember(memory, step, _shown(guess, answer), guess == answer)
 
         # Keep the page small: after many quizzes, only keep some of the older ones.
         if self.rounds and (self.taken - 1) % self._keep_every:
@@ -92,7 +103,7 @@ class Quiz:
                 "step": step,
                 "loss": loss,
                 "right": sum(g == a for g, a in zip(guesses, answers)),
-                "guesses": guesses[:SHOWN],
+                "guesses": [_shown(g, a) for g, a in zip(guesses[:SHOWN], answers)],
             }
         )
         right = self.rounds[-1]["right"]
@@ -105,9 +116,15 @@ class Quiz:
 
     def _begin(self, answers, inputs):
         shown = min(len(answers), SHOWN)
+        if inputs is not None and len(inputs) < shown:
+            raise ValueError(
+                "a quiz needs one input for each answer, but got {} inputs and {} answers".format(
+                    len(inputs), len(answers)
+                )
+            )
         inputs = [None] * shown if inputs is None else [inputs[i] for i in range(shown)]
         self.examples = [
-            {"answer": answer, "picture": picture, "words": self._words(value)}
+            {"answer": _shown(answer, answer), "picture": picture, "words": self._words(value)}
             for answer, picture, value in zip(answers, to_png(inputs), inputs)
         ]
         self._memory = [{} for _ in range(shown)]

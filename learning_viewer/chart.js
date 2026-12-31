@@ -50,7 +50,9 @@ function makeChart(box, { label, startAtZero = true }) {
 
   function add(name, attributes, text) {
     const node = document.createElementNS(SVG, name);
-    for (const key in attributes) node.setAttribute(key, attributes[key]);
+    const { color, ...rest } = attributes;
+    if (color) node.style[name === "path" ? "stroke" : "fill"] = color;  // the page's rules block style="..."
+    for (const key in rest) node.setAttribute(key, rest[key]);
     if (text !== undefined) node.textContent = text;
     svg.append(node);
   }
@@ -90,14 +92,14 @@ function makeChart(box, { label, startAtZero = true }) {
 
     for (const s of series) {
       const path = s.points.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join("L");
-      add("path", { class: "loss", style: "stroke:" + s.color, d: "M" + path });
+      add("path", { class: "loss", color: s.color, d: "M" + path });
     }
 
     if (picked === null && marker !== null) {
       add("line", { class: "cross", x1: x(marker), x2: x(marker), y1: top, y2: bottom });
       for (const s of series) {
         const point = nearest(s.points, marker);
-        add("circle", { class: "dot", style: "fill:" + s.color, cx: x(marker), cy: y(point[1]), r: 5 });
+        add("circle", { class: "dot", color: s.color, cx: x(marker), cy: y(point[1]), r: 5 });
       }
       return;
     }
@@ -105,7 +107,7 @@ function makeChart(box, { label, startAtZero = true }) {
     if (picked === null) {
       for (const s of series) {
         const end = s.points[s.points.length - 1];
-        add("circle", { class: "dot", style: "fill:" + s.color, cx: x(end[0]), cy: y(end[1]), r: 5 });
+        add("circle", { class: "dot", color: s.color, cx: x(end[0]), cy: y(end[1]), r: 5 });
       }
       return;
     }
@@ -117,7 +119,7 @@ function makeChart(box, { label, startAtZero = true }) {
     for (const s of series) {
       if (step > s.points[s.points.length - 1][0]) continue;
       const point = nearest(s.points, step);
-      add("circle", { class: "dot", style: "fill:" + s.color, cx: x(point[0]), cy: y(point[1]), r: 5 });
+      add("circle", { class: "dot", color: s.color, cx: x(point[0]), cy: y(point[1]), r: 5 });
       const line = document.createElement("div");
       const value = document.createElement("strong");
       value.textContent = format(point[1]);

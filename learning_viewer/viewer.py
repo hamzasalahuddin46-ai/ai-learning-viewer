@@ -2,7 +2,6 @@
 
 import atexit
 import json
-import math
 import os
 import sys
 import threading
@@ -16,6 +15,7 @@ from .chat import Chat
 from .explain import explain
 from .history import History, read_number
 from .insights import find_insights, memorizing_since
+from .privacy import LONGEST_NAME, cut, tidy_name, tidy_settings
 from .quiz import Quiz
 from .replay import build_replay
 from .runs import FOLDER, RunStore, new_id
@@ -33,6 +33,12 @@ PAGE_FILES = {
 SAVE_EVERY = 10  # seconds
 HOST = "127.0.0.1"  # this computer only: nobody else on the network can connect
 PORTS_TO_TRY = 20
+MOST_METRICS = 40
+# The browser refuses anything that isn't one of our own files.
+RULES = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
 
 
 class _Server(ThreadingHTTPServer):
@@ -46,10 +52,24 @@ class _Server(ThreadingHTTPServer):
         TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address[:2]
 
+    def handle_error(self, request, client_address):
+        # Mostly pages that were closed halfway. The usual version prints a long
+        # error in the middle of someone's training output.
+        pass
+
 
 def _make_handler(viewer):
     class Handler(BaseHTTPRequestHandler):
+        timeout = 30  # seconds before giving up on a silent connection
+
         def do_GET(self):
+            try:
+                self._answer()
+            except Exception as problem:  # the page asks again in a moment
+                viewer._page_problem(problem)
+                self._send(500, "text/plain", b"Something went wrong")
+
+        def _answer(self):
             # Stops other websites from reading your results through your browser.
             host = self.headers.get("Host", "").rsplit(":", 1)[0]
             if host not in (HOST, "localhost"):
@@ -69,19 +89,22 @@ def _make_handler(viewer):
                 runs = viewer._store.others(viewer._id) if viewer._store else []
                 self._send(200, "application/json", json.dumps(runs).encode("utf-8"))
             elif self.path == "/replay":
-                self._send(200, "text/html; charset=utf-8", viewer._replay().encode("utf-8"))
+                self._send(200, "text/html; charset=utf-8", viewer._replay().encode("utf-8"), rules=None)
             else:
                 self._send(404, "text/plain", b"Not found")
 
-        def _send(self, status, kind, body):
+        def _send(self, status, kind, body, rules=RULES):
             try:
                 self.send_response(status)
                 self.send_header("Content-Type", kind)
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                if rules:  # a shared page brings its own
+                    self.send_header("Content-Security-Policy", rules)
                 self.end_headers()
                 self.wfile.write(body)
-            except ConnectionError:
+            except OSError:
                 pass  # the page was closed
 
         def log_message(self, *args):
@@ -100,15 +123,6 @@ def _start_server(handler, port):
     return _Server((HOST, 0), handler)  # let the computer pick a free one
 
 
-def _plain_setting(value):
-    """Keeps numbers and words; anything else is written out as words."""
-    if value is None or isinstance(value, (bool, int, str)):
-        return value[:200] if isinstance(value, str) else value
-    if isinstance(value, float) and math.isfinite(value):
-        return value
-    return str(value)[:200]
-
-
 def _open_browser(url):
     has_screen = os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
     if sys.platform.startswith("linux") and not has_screen:
@@ -120,11 +134,13 @@ class Viewer:
     """Create one with `watch(...)`, then call `log(...)` as training runs."""
 
     def __init__(self, name, port, open_browser, settings, save):
-        self.name = str(name)
-        self._settings = {str(k): _plain_setting(v) for k, v in (settings or {}).items()}
+        self.name = tidy_name(name)
+        self._settings = tidy_settings(settings)
         self._store = RunStore(FOLDER) if save else None
         self._closing = threading.Event()
         self._lock = threading.Lock()
+        self._saving = threading.Lock()  # one save at a time, so the newest is always last
+        self._told = set()  # notes already printed
         self._final_result_seen = threading.Event()
         self._expect_page = open_browser
         self._begin()
@@ -175,11 +191,27 @@ class Viewer:
 
     def _note(self, metrics):
         """Adds extra numbers at the current step, for the advanced view."""
+        too_many = False
         with self._lock:
             for name, value in metrics.items():
+                name = cut(name, LONGEST_NAME)
                 if name not in self._metrics:
+                    if len(self._metrics) == MOST_METRICS:
+                        too_many = True
+                        continue
                     self._metrics[name] = History(max_points=400)
                 self._metrics[name].add(value, step=self._history.steps)
+        if too_many:
+            self._tell("The page shows the first {} extra numbers. The rest are left out.".format(MOST_METRICS))
+
+    def _tell(self, note):
+        """Prints a note, but only the first time."""
+        if note not in self._told:
+            self._told.add(note)
+            print("Note: " + note, flush=True)
+
+    def _page_problem(self, problem):
+        self._tell("the page had a problem ({}). Training carries on.".format(type(problem).__name__))
 
     def quiz(self, guesses, answers, inputs=None, names=None, loss=None):
         """Shows how the model answers the same examples as it learns.
@@ -222,6 +254,7 @@ class Viewer:
         It includes your quiz examples, chat answers and settings, but none of your other runs.
         """
         path = Path(path).absolute()
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(self._replay(), encoding="utf-8")
         print("Saved a page you can share: {}".format(path), flush=True)
         return path
@@ -237,6 +270,7 @@ class Viewer:
 
     def close(self):
         """Turns the page off."""
+        self._stop("ended")
         atexit.unregister(self._program_is_closing)
         self._closing.set()
         self._server.shutdown()
@@ -256,9 +290,10 @@ class Viewer:
 
     def _save(self):
         if self._store and (self._history.steps or self._quiz.rounds or self._chat.rounds):
-            with self._lock:
-                summary = self._summary()
-            self._store.save(summary)
+            with self._saving:
+                with self._lock:
+                    summary = self._summary()
+                self._store.save(summary)
 
     def _summary(self):
         """The short version of this run, used for comparing it with others."""
